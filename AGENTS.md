@@ -9,10 +9,10 @@ Before writing code:
 - Read `CLAUDE.md` for the architecture, state model, and business rules.
 - Keep the load-bearing business rules intact (KES peg, minors hold no wallet,
   mental-health cooldown, balance expiry, redemption minimum, invoice
-  threshold, anomaly scoring). They are documented in `CLAUDE.md`.
-- All data is mocked in `src/shared/mock/seed.ts`. There is no backend or API
-  layer to call.
+  threshold, anomaly scoring, reviews). They are documented in `CLAUDE.md`.
+- All data is invented: `src/shared/mock/catalog.ts` and `seed.ts`. There is no
+  backend or API layer to call. Never add real people, partners or health data.
 - Use the path alias `@/*` (maps to `src/*`).
 - Icons come from `lucide-react` only. Do not add another icon library.
-- Run `bun run lint` after changes — strict TypeScript with `noUnusedLocals`
+- Run `bun run lint` and `bun run test` after changes — strict TypeScript with `noUnusedLocals`
   and `noUnusedParameters` enabled.

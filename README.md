@@ -1,190 +1,120 @@
 # Afya Pochi
 
-Afya Pochi is a Kenyan preventative-health incentive platform. Families earn
-wellness points for completing health milestones (vaccines, check-ups,
-mental-health consults), and redeem those points for pharmacy credit,
-telemedicine, SHA contributions, and partner vouchers. Clinic staff verify
-milestones and issue points, backed by an anomaly-scoring and dispute workflow.
+Afya Pochi ("health wallet") is a **demo**. It shows partners how families in
+Kenya could earn points for the preventive care of their children: a clinic
+confirms a visit, the parent gets points, and uses them at a pharmacy or towards
+another cost of care. 1 point = KES 1.
 
-This repository is a fully interactive front-end mockup. All data is seeded
-locally — there is no backend.
+**All people, clinics and partners in it are invented. Never enter real health
+data.** There is no server: what you type stays in your own browser. The page
+only loads its font from Google.
 
-## Overview
+## What it shows
 
-The application ships two connected portals from one codebase, with a role
-selector at the root route:
+- **Parent** (`/app`, made for a phone): wallet, visits that are due for every
+  child, vouchers, history, a health report per child, and a bell with new events.
+- **New parent** (`/app/onboarding`): sign-up with a sample phone number.
+- **Clinic staff** (`/staff`): confirm a visit, dashboard, audit trail with CSV
+  export, and the fraud queue of their own clinic.
+- **Supervisor** (`/staff/disputes`): releases or refuses claims on hold, with a
+  reason that the clinic and the parent can read.
 
-- **Patient portal** (`/app`) — mobile-first. For parents.
-- **Staff portal** (`/staff`) — desktop-first. For clinic and mental-health
-  partner staff.
+All of them work on the same data. It survives a reload, and other tabs of the
+same browser follow along. **Start again** in the yellow bar brings back the
+sample families, with dates that fit today.
 
-Both portals share a single Zustand store, so an action in one portal (for
-example, a staff member issuing points) is reflected in the other (the parent's
-wallet balance updates).
+## A presentation in five minutes
 
-## Tech stack
+Open two tabs side by side, one for the parent and one for the staff. Press
+**Start again** first.
 
-| Concern        | Choice                          |
-| -------------- | ------------------------------- |
-| Framework      | React 18 + Vite                 |
-| Language       | TypeScript (strict)             |
-| Styling        | Tailwind CSS v3                 |
-| Routing        | React Router v6                 |
-| State          | Zustand                         |
-| Charts         | Recharts                        |
-| Icons          | lucide-react                    |
-| Package manager | bun                            |
+1. **The idea (1 min).** First tab: *Parent*. Amina has KES 1,690. Her son
+   Baraka is late for Vitamin A. Open the bell and *Earn*.
+2. **A visit earns points (1 min).** Second tab: *Clinic staff*, sign in as Grace
+   Achieng, *Issue Points*. Search `0199 000 101`, choose Baraka and
+   "Vitamin A, 48 months", press *Issue points*. The first tab shows KES 1,790.
+3. **A repeat is stopped (1 min).** Still as Grace: choose Zawadi and
+   "6-Week Immunization", which was already recorded. The score is 53, so press
+   *Send for review*. Amina's wallet says that 200 points are on hold.
+4. **A person decides (1 min).** Second tab: *Sign out*, *Switch role*,
+   *Supervisor*. Open the claim, write a reason, press *Refuse*. Amina finds the
+   reason in her history.
+5. **Points become care (1 min).** First tab: *Redeem*, *Pharmacy*, 100 points.
+   The voucher code starts with `DEMO-` and has no value.
 
-## Getting started
+With more time: sign up a new parent, or sign in as Daniel Mwangi of the
+counselling centre and try a consult for Amina. She must wait 14 days between
+two.
 
-Prerequisites: [bun](https://bun.sh) installed.
+## Rules
+
+- Points go to the parent. Children never hold a wallet.
+- A claim with an anomaly score of 50 or more is held until a supervisor decides.
+  A visit that was already recorded reaches 53 on its own.
+- A visit cannot be confirmed before it is due.
+- 14 days between two mental-health consults of a parent. A second prenatal
+  check-in within 14 days is held.
+- Events above 300 points need an invoice (the demo attaches a sample).
+- A redemption takes whole points, at least 100, or more if the partner says so.
+- Points older than 11 months raise a warning and are used first. The demo never
+  removes points.
+- Each clinic sees and issues only what is its own.
+
+The dates of the vaccine visits follow the **Kenya National Immunization
+Schedule 2025** of the Ministry of Health (revision of 22 October 2025, checked on
+24 December 2026,
+[PDF](https://osp.nckenya.go.ke/media/uploads/1776707523ATION_SCHEDULE_2025_-_Revision_(1).pdf)).
+Yellow fever and malaria vaccines are left out, because only some counties give
+them. The point values, the limits above and the health score are samples, not
+medical advice.
+
+## Run it
+
+You need [bun](https://bun.sh).
 
 ```bash
-bun install      # install dependencies
-bun dev          # start the dev server at http://localhost:5173
+bun install
+bun dev          # http://localhost:5173
+bun run test     # all rules and the main ways through the screens
+bun run lint     # type check
+bun run build    # type check, then build to dist/
+bun run preview  # serve the build
 ```
 
-Open http://localhost:5173 and choose a portal from the role selector.
+There is nothing to configure: no keys and no environment variables.
 
-### Other commands
+**Deploy:** import the repository in Vercel. `vercel.json` holds the build
+settings and sends every address to the app. On another host, serve `dist/` and
+send unknown addresses to `index.html`.
 
-```bash
-bun run build    # type-check (tsc -b) then build to dist/
-bun run preview  # serve the production build locally
-bun run lint     # type-check only (tsc --noEmit)
-```
+## What a real version would need
 
-There is no test framework configured. `bun run lint` is the correctness gate
-and is also run as part of `bun run build`.
+This demo is not a first version of the real thing. In a browser anyone can
+change the data, so before real families use it, it needs at least:
 
-## Demo accounts and entry points
+- **Accounts and a server**: sign-in for parents and staff, the rules above
+  checked on the server, a database with backups, and a log nobody can change.
+- **Data protection**: health data of children is sensitive. Whoever runs it must
+  register with the Office of the Data Protection Commissioner
+  ([regulations of 2021](https://www.odpc.go.ke/wp-content/uploads/2024/03/THE-DATA-PROTECTION-REGISTRATION-OF-DATA-CONTROLLERS-AND-DATA-PROCESSORS-REGULATIONS-2021.pdf)),
+  assess the risks, and ask parents for consent. Get legal advice.
+- **Agreements with clinics** that confirm visits, and a way to check who they are.
+- **Agreements with partners** that accept vouchers. Nobody has agreed to anything
+  yet, and neither has the Social Health Authority (SHA).
+- **Money**: who pays for the points, how many there are, and when they end.
+- **Health experts** who keep the schedule up to date and approve the texts.
 
-- **Root** (`/`) — role selector: Patient or Clinic Staff.
-- **Patient portal** opens directly on a seeded account (Amina Wanjiku) so the
-  Earn and Redeem flows are populated immediately. A separate onboarding/KYC
-  wizard is reachable at `/app/onboarding`.
-- **Staff login** (`/staff/login`) accepts any password. Pre-filled demo email
-  accounts:
-  - `grace@clinic.example` — Clinic Staff, Mfano Mother & Child Clinic
-  - `daniel@counselling.example` — Mental Health Partner, Mfano Counselling Centre
-
-## Features
-
-### Patient portal
-
-| Screen          | Route              | Summary                                                                 |
-| --------------- | ------------------ | ----------------------------------------------------------------------- |
-| Onboarding/KYC  | `/app/onboarding`  | Phone, OTP, parent details (National ID), add first child, KYC confirm. |
-| Home dashboard  | `/app`             | Greeting, wallet card, family health-score ring, quick actions, upcoming milestones. |
-| Earn points     | `/app/earn`        | Milestones grouped per child, status filters, "how to earn" drawer.     |
-| Redeem points   | `/app/redeem`      | Category grid, partner list, amount form, animated success state.       |
-| History         | `/app/history`     | Chronological earn/redeem feed with running balance and filters.        |
-| Children        | `/app/children`    | One card per child; add a child sub-profile.                            |
-| Health report   | `/app/report`      | Simulated AI health report (loading skeleton, score, recommendations).  |
-
-### Staff portal
-
-| Screen             | Route             | Summary                                                                  |
-| ------------------ | ----------------- | ------------------------------------------------------------------------ |
-| Login              | `/staff/login`    | Email and password, role and facility shown on sign-in.                  |
-| Facility dashboard | `/staff`          | Points-issued chart, top campaigns, staff leaderboard, concentration alert. |
-| Issue points       | `/staff/issue`    | Search patient, select child and campaign, anomaly preview, invoice rule. |
-| Audit trail        | `/staff/audit`    | Filterable table of issuance events with anomaly chips, CSV export.      |
-| Fraud queue        | `/staff/disputes` | Read-only list of flagged transactions with a 48-hour lifecycle drawer.  |
-
-## Project structure
+## Where things are
 
 ```
-src/
-  main.tsx                 mounts <App/> inside <BrowserRouter>
-  App.tsx                  route tree for the role selector and both portals
-  RoleSelector.tsx         root route — choose Patient or Staff
-  index.css                Tailwind directives and base styles
-  shared/
-    types/index.ts         domain interfaces (single source of truth)
-    mock/seed.ts           seed data and business constants
-    store/
-      dataStore.ts         primary store: collections plus all actions
-      toastStore.ts        transient toast notifications
-      selectors.ts         useActiveParent() hook
-    lib/format.ts          formatting and date/colour helpers
-    components/            shared UI primitives
-  portals/
-    patient/
-      PatientLayout.tsx    bottom-nav shell
-      screens/             Onboarding, Home, Earn, Redeem, History, Children, HealthReport
-    staff/
-      StaffLayout.tsx      sidebar shell with auth guard
-      screens/             StaffLogin, IssuePoints, AuditTrail, FacilityDashboard, DisputeQueue
+src/shared/lib/       the rules: points.ts, schedule.ts, family.ts, and helpers
+src/shared/mock/      catalog.ts (visits, points, partners, clinics, limits),
+                      seed.ts (sample families, dated back from today)
+src/shared/store/     dataStore.ts (data and actions), storage.ts (saving)
+src/portals/patient/  screens for parents
+src/portals/staff/    screens for clinics and the supervisor
+tests/                run with bun
 ```
 
-The path alias `@/*` maps to `src/*`.
-
-## State management
-
-A single Zustand store (`src/shared/store/dataStore.ts`) holds all collections
-and session state, seeded from `src/shared/mock/seed.ts`:
-
-- **Collections**: parents, children, campaigns, milestones, transactions,
-  partners, audit entries, disputes.
-- **Session**: `role`, `activeParentId`, `staffUser`.
-- **Actions**: `setRole`, `setActiveParent`, `staffLogin`, `staffLogout`,
-  `addChild`, `createParent`, `redeemPoints`, `issuePoints`, and the
-  `staffTodayCount` helper.
-
-Components subscribe to narrow slices of the store. For the active patient and
-everything attached to it, use the `useActiveParent()` hook in
-`shared/store/selectors.ts`.
-
-Toasts are handled by a separate lightweight store (`toastStore.ts`) and
-rendered by `ToastHost`, which is mounted once in `App.tsx`.
-
-## Business rules
-
-These rules are implemented in the store and UI and are intended to be
-preserved when extending the app:
-
-- **Points peg**: 1 point equals 1 KES. Balances always display the KES amount
-  alongside the point count.
-- **Minors hold no wallet**: every reward routes to the parent account; children
-  carry a health score only.
-- **Mental-health cooldown**: 14 days between consults. While on cooldown, the
-  mental-health milestone is disabled and shows "Available in X days".
-- **Balance expiry**: points older than 11 months trigger a warning on the
-  wallet card.
-- **Redemption minimum**: 100 points per redemption transaction.
-- **Invoice requirement**: clinic events above 300 points require an invoice
-  upload before they can be submitted.
-- **Anomaly scoring**: each issuance is scored. The Issue Points screen shows a
-  live preview, and a score of 50 or above raises a fraud-flag warning and
-  enters the dispute workflow.
-
-The relevant constants (`NOW`, `INVOICE_THRESHOLD`, `REDEMPTION_MIN`,
-`MH_COOLDOWN_DAYS`) live in `src/shared/mock/seed.ts`. Date logic is
-deterministic and measured against the exported `NOW` value rather than the real
-current date.
-
-## Seed data
-
-The mock dataset in `src/shared/mock/seed.ts` includes:
-
-- Two parent accounts: Amina Wanjiku and James Otieno.
-- Three children across the two parents.
-- Campaigns: BCG Vaccine (150), 6-Week Immunization (200), Prenatal Check-In
-  (180), Mental Health Consult (200), Vitamin A (100), and Skilled Delivery
-  (400, which exercises the invoice-upload path).
-- Transactions mixing earns and redemptions, with running balances per parent.
-- Twelve redemption partners across four categories (pharmacy, telemedicine,
-  SHA, voucher). Their names are invented ("mfano" is Swahili for "example").
-- Staff users, facilities, audit entries, and flagged-transaction disputes.
-
-## Notes and limitations
-
-- All state is in memory. A full page reload resets the app to the seed data.
-- There is no backend, authentication, or persistence; the staff login accepts
-  any credentials and resolves to a demo account.
-- The "AI health report" is a simulated asynchronous call returning hardcoded
-  JSON; it is not a live model integration.
-- The production bundle is relatively large because Recharts is bundled in a
-  single chunk. Code-splitting the staff portal would reduce initial load if
-  needed.
+Built with React, Vite, TypeScript, Tailwind CSS, Zustand and Recharts.
+`CLAUDE.md` explains the structure in more detail.

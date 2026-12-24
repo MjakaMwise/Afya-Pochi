@@ -23,11 +23,11 @@ export function phoneProblem(data: DemoData, typed: string): string | null {
   return null;
 }
 
-/** A sample number that nobody has yet. */
+/** A sample number that nobody has yet; empty in the odd case that all are taken. */
 export function freePhone(data: DemoData): string {
-  let n = 201;
-  while (phoneProblem(data, `0199000${n}`)) n += 1;
-  return `0199 000 ${n}`;
+  for (let n = 201; n <= 999; n += 1)
+    if (!phoneProblem(data, `0199000${n}`)) return `0199 000 ${n}`;
+  return "";
 }
 
 /** Null when a child can be added with these details. */
