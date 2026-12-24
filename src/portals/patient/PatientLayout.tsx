@@ -7,6 +7,8 @@ import {
   Receipt,
   ChevronLeft,
 } from "lucide-react";
+import { useDataStore } from "@/shared/store/dataStore";
+import { useActiveParent } from "@/shared/store/selectors";
 
 const tabs = [
   { to: "/app", label: "Home", icon: HomeIcon, end: true },
@@ -18,16 +20,40 @@ const tabs = [
 
 export default function PatientLayout() {
   const navigate = useNavigate();
-  return (
-    <div className="mx-auto flex min-h-full max-w-md flex-col bg-canvas shadow-xl sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl sm:overflow-hidden">
-      <button
-        onClick={() => navigate("/")}
-        className="flex items-center gap-1 px-4 pt-4 text-xs font-semibold text-slate-400 hover:text-slate-600"
-      >
-        <ChevronLeft size={14} /> Switch role
-      </button>
+  const { parent } = useActiveParent();
+  const parents = useDataStore((s) => s.data.parents);
+  const setActiveParent = useDataStore((s) => s.setActiveParent);
 
-      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-28 pt-2">
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col bg-canvas shadow-xl sm:my-4 sm:overflow-clip sm:rounded-3xl">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 text-xs font-semibold text-slate-500">
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center gap-1 py-1 hover:text-slate-700"
+        >
+          <ChevronLeft size={14} /> Switch role
+        </button>
+        <label className="flex min-w-0 items-center gap-1">
+          Family
+          <select
+            value={parent.id}
+            onChange={(e) => {
+              setActiveParent(e.target.value);
+              navigate("/app");
+            }}
+            className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700 outline-none focus:border-brand"
+          >
+            {parents.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {/* The key starts every screen afresh for another family. */}
+      <main key={parent.id} className="flex-1 px-4 pb-8 pt-2">
         <Outlet />
       </main>
 
@@ -40,7 +66,7 @@ export default function PatientLayout() {
               end={t.end}
               className={({ isActive }) =>
                 `flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
-                  isActive ? "text-brand-700" : "text-slate-400"
+                  isActive ? "text-brand-700" : "text-slate-500"
                 }`
               }
             >

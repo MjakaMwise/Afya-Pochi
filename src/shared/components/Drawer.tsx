@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 /** Slide-over drawer used for info panels and detail views. */
@@ -15,21 +15,41 @@ export function Drawer({
   children: ReactNode;
   side?: "right" | "bottom";
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Keyboard users start inside the drawer and return to where they were.
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+    return () => before?.focus();
+  }, [open]);
+
   if (!open) return null;
 
   const panel =
     side === "right"
       ? "right-0 top-0 h-full w-full max-w-md animate-[fade-in_0.25s_ease-out] sm:rounded-l-3xl"
-      : "inset-x-0 bottom-0 max-h-[85%] rounded-t-3xl animate-[fade-in_0.25s_ease-out]";
+      : "inset-x-0 bottom-0 mx-auto max-h-[85%] max-w-lg rounded-t-3xl animate-[fade-in_0.25s_ease-out]";
 
   return (
-    <div className="fixed inset-0 z-50 flex">
+    <div
+      className="fixed inset-0 z-50 flex"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+    >
       <div
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
-        className={`absolute flex flex-col overflow-hidden bg-white shadow-2xl ${panel}`}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        className={`absolute flex flex-col overflow-hidden bg-white shadow-2xl outline-none ${panel}`}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h3 className="text-lg font-bold text-slate-800">{title}</h3>

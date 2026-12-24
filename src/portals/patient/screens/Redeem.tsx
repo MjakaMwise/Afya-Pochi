@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Pill,
   Video,
@@ -9,13 +10,20 @@ import {
   CheckCircle2,
   Building2,
 } from "lucide-react";
-import { Badge, Button, Card, Field, Input } from "@/shared/components";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  FormError,
+  Input,
+} from "@/shared/components";
 import { useActiveParent } from "@/shared/store/selectors";
 import { useDataStore } from "@/shared/store/dataStore";
 import { useToastStore } from "@/shared/store/toastStore";
-import { REDEMPTION_MIN } from "@/shared/mock/seed";
-import { formatKES } from "@/shared/lib/format";
-import type { Partner, RedemptionCategory } from "@/shared/types";
+import { partners } from "@/shared/mock/catalog";
+import { formatKES, formatPoints } from "@/shared/lib/format";
+import type { Partner, Redemption, RedemptionCategory } from "@/shared/types";
 
 const categories: {
   key: RedemptionCategory;
@@ -32,8 +40,7 @@ const categories: {
 type Step = "categories" | "partners" | "form" | "success";
 
 export default function Redeem() {
-  const { parent } = useActiveParent();
-  const partners = useDataStore((s) => s.partners);
+  const { parent, balance } = useActiveParent();
   const redeemPoints = useDataStore((s) => s.redeemPoints);
   const pushToast = useToastStore((s) => s.push);
 
@@ -42,16 +49,15 @@ export default function Redeem() {
   const [partner, setPartner] = useState<Partner | null>(null);
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [lastRedeemed, setLastRedeemed] = useState(0);
+  const [voucher, setVoucher] = useState<Redemption | null>(null);
 
-  const balance = parent?.walletPoints ?? 0;
-
-  const partnerList = useMemo(
-    () => partners.filter((p) => p.category === category),
-    [partners, category],
-  );
-
-  if (!parent) return null;
+  const points = Number(amount);
+  const missing = partner ? partner.minRedemption - balance : 0;
+  const suggestions = partner
+    ? [...new Set([partner.minRedemption, 250, 500, 1000])]
+        .filter((n) => n >= partner.minRedemption && n <= balance)
+        .slice(0, 3)
+    : [];
 
   const pickCategory = (c: RedemptionCategory) => {
     setCategory(c);
@@ -66,25 +72,25 @@ export default function Redeem() {
 
   const confirm = () => {
     if (!partner) return;
-    const amt = Number(amount);
-    if (!amt || amt < REDEMPTION_MIN) {
-      setError(`Minimum redemption is ${REDEMPTION_MIN} pts.`);
+    const result = redeemPoints({
+      parentId: parent.id,
+      partnerId: partner.id,
+      points: amount.trim() === "" ? 0 : points,
+    });
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-    const res = redeemPoints(parent.id, partner, amt);
-    if (!res.ok) {
-      setError(res.error ?? "Could not redeem");
-      return;
-    }
-    setLastRedeemed(amt);
+    setVoucher(result.redemption);
     setStep("success");
-    pushToast(`${formatKES(amt)} redeemed at ${partner.name}`, "success");
+    pushToast(`${formatPoints(points)} redeemed at ${partner.name}`);
   };
 
   const reset = () => {
     setStep("categories");
     setCategory(null);
     setPartner(null);
+    setVoucher(null);
     setAmount("");
     setError(null);
   };
@@ -104,9 +110,7 @@ export default function Redeem() {
           <p className="text-xs font-medium text-white/80">Available balance</p>
           <p className="text-2xl font-extrabold">{formatKES(balance)}</p>
         </div>
-        <p className="text-sm text-white/70">
-          {balance.toLocaleString()} pts
-        </p>
+        <p className="text-sm text-white/80">{formatPoints(balance)}</p>
       </Card>
 
       {/* Step: categories */}
@@ -134,24 +138,34 @@ export default function Redeem() {
       {step === "partners" && category && (
         <div className="space-y-3 animate-fade-in">
           <BackButton onClick={() => setStep("categories")} label="Categories" />
-          {partnerList.map((p) => (
-            <Card
-              key={p.id}
-              onClick={() => pickPartner(p)}
-              className="flex cursor-pointer items-center gap-3 transition hover:-translate-y-0.5 hover:shadow-float"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                <Building2 size={20} />
-              </span>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-slate-800">{p.name}</p>
-                <p className="text-xs text-slate-500">
-                  Min {p.minRedemption} pts ({formatKES(p.minRedemption)})
-                </p>
-              </div>
-              <ChevronRight size={18} className="text-slate-300" />
-            </Card>
-          ))}
+          {partners
+            .filter((p) => p.category === category)
+            .map((p) => (
+              <button
+                key={p.id}
+                onClick={() => pickPartner(p)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-float"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                  <Building2 size={20} />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold text-slate-800">
+                    {p.name}
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    From {formatPoints(p.minRedemption)} (
+                    {formatKES(p.minRedemption)})
+                  </span>
+                </span>
+                <ChevronRight size={18} className="text-slate-300" />
+              </button>
+            ))}
+          <p className="px-1 text-xs text-slate-500">
+            {category === "sha"
+              ? "This only shows an idea: the Social Health Authority (SHA) has not agreed to it."
+              : "These partners are invented."}
+          </p>
         </div>
       )}
 
@@ -167,32 +181,35 @@ export default function Redeem() {
               <div>
                 <p className="text-sm font-bold text-slate-800">{partner.name}</p>
                 <p className="text-xs text-slate-500">
-                  Minimum {partner.minRedemption} pts
+                  From {formatPoints(partner.minRedemption)}
                 </p>
               </div>
             </div>
 
             <Field
               label="Amount to redeem (points)"
-              hint={`1 pt = KES 1 · You have ${balance.toLocaleString()} pts`}
+              hint={`1 pt = KES 1 · You have ${formatPoints(balance)}`}
             >
               <Input
                 type="number"
                 inputMode="numeric"
                 value={amount}
-                min={REDEMPTION_MIN}
+                min={partner.minRedemption}
+                max={balance}
+                step={1}
                 onChange={(e) => {
                   setAmount(e.target.value);
                   setError(null);
                 }}
-                placeholder={`${REDEMPTION_MIN}`}
+                placeholder={String(partner.minRedemption)}
               />
             </Field>
 
             <div className="flex gap-2">
-              {[100, 250, 500].map((q) => (
+              {suggestions.map((q) => (
                 <button
                   key={q}
+                  type="button"
                   onClick={() => {
                     setAmount(String(q));
                     setError(null);
@@ -204,22 +221,22 @@ export default function Redeem() {
               ))}
             </div>
 
-            {amount && Number(amount) >= REDEMPTION_MIN && (
+            {points > 0 && (
               <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-                <span className="text-slate-500">You&apos;ll receive</span>
+                <span className="text-slate-500">Your voucher is worth</span>
                 <span className="font-bold text-slate-800">
-                  {formatKES(Number(amount))}
+                  {formatKES(points)}
                 </span>
               </div>
             )}
 
-            {error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
-                {error}
-              </p>
-            )}
+            <FormError>
+              {missing > 0
+                ? `You need ${formatPoints(missing)} more for this partner.`
+                : error}
+            </FormError>
 
-            <Button block size="lg" onClick={confirm}>
+            <Button block size="lg" onClick={confirm} disabled={missing > 0}>
               Confirm redemption
             </Button>
           </Card>
@@ -227,29 +244,46 @@ export default function Redeem() {
       )}
 
       {/* Step: success */}
-      {step === "success" && partner && (
+      {step === "success" && partner && voucher && (
         <Card className="flex flex-col items-center py-8 text-center animate-pop-in">
           <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-50 text-brand">
             <CheckCircle2 size={48} />
           </span>
           <h2 className="mt-4 text-xl font-extrabold text-slate-800">
-            Redemption successful!
+            Your voucher is ready
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {formatKES(lastRedeemed)} sent to {partner.name}.
+            {formatKES(voucher.points)} for {partner.name}
           </p>
-          <div className="mt-5 w-full rounded-2xl bg-slate-50 p-4">
-            <p className="text-xs text-slate-400">New balance</p>
+
+          <div className="mt-5 w-full rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-4">
+            <Badge tone="amber">Demo voucher</Badge>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-wider text-slate-800">
+              {voucher.code}
+            </p>
+            <p className="mt-1 text-xs text-amber-800">
+              This code has no value. No shop accepts it.
+            </p>
+          </div>
+
+          <div className="mt-3 w-full rounded-2xl bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">New balance</p>
             <p className="text-2xl font-extrabold text-brand-700">
               {formatKES(balance)}
             </p>
             <Badge tone="brand" className="mt-1">
-              {balance.toLocaleString()} pts remaining
+              {formatPoints(balance)} left
             </Badge>
           </div>
           <Button variant="secondary" block className="mt-5" onClick={reset}>
             Redeem again
           </Button>
+          <Link
+            to="/app/history"
+            className="mt-3 text-sm font-semibold text-brand-700"
+          >
+            Find this code in your history
+          </Link>
         </Card>
       )}
     </div>

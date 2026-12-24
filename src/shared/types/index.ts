@@ -10,6 +10,7 @@ export type CampaignCategory =
   | "mental_health"
   | "nutrition";
 
+/** Something a clinic can confirm and a family gets points for. */
 export interface Campaign {
   id: string;
   name: string;
@@ -18,70 +19,122 @@ export interface Campaign {
   description: string;
   points: number;
   category: CampaignCategory;
-  /** Events above this point value require an invoice upload */
-  invoiceRequiredAbove?: number;
-}
-
-export type MilestoneStatus = "complete" | "overdue" | "upcoming";
-
-export interface Milestone {
-  id: string;
-  campaignId: string;
-  childId: string;
-  status: MilestoneStatus;
-  /** ISO date */
-  dueDate: string;
+  /** Who the visit is for. The points always go to the parent. */
+  subject: "child" | "parent";
 }
 
 export interface Child {
   id: string;
   parentId: string;
   name: string;
-  /** ISO date of birth */
+  /** Date of birth, YYYY-MM-DD */
   dob: string;
   gender: Gender;
-  /** 0–100 */
-  healthScore: number;
-  lastActivity: string;
+  /** Visits copied from the paper booklet when the family joined. They gave no points. */
+  booklet: string[];
 }
 
-export type KycStatus = "unverified" | "in_progress" | "verified";
+export type MilestoneStatus =
+  | "complete"
+  /** Claimed, but a supervisor decides first */
+  | "in_review"
+  | "overdue"
+  | "upcoming"
+  /** Has no due date: confirmed once, or never */
+  | "open";
+
+/** One visit of one child. Worked out from the date of birth and the claims, never stored. */
+export interface Milestone {
+  id: string;
+  visitId: string;
+  campaignId: string;
+  childId: string;
+  /** Age at the visit, such as "6 weeks" */
+  age: string;
+  status: MilestoneStatus;
+  /** YYYY-MM-DD */
+  dueDate: string;
+  /** Day a clinic confirmed the visit; empty for entries from the booklet */
+  recordedOn?: string;
+}
 
 export interface Parent {
   id: string;
   name: string;
   phone: string;
-  nationalId: string;
-  /** Wellness points — pegged 1 pt = KES 1. Children never hold a wallet. */
-  walletPoints: number;
-  kycStatus: KycStatus;
-  /** ISO date of the oldest unspent points batch — drives the expiry warning */
-  oldestPointsDate: string;
-  /** ISO datetime of the parent's last mental-health consult, if any */
-  lastMentalHealthConsult?: string;
+  /** Stands for the parent in clinic lists, so that these show no name */
+  token: string;
+  /** When the parent last opened the notices behind the bell */
+  noticesSeenAt?: string;
 }
 
-export type TxnType = "earn" | "redeem" | "pending";
+// ---- Claims and redemptions: everything about points follows from these ----
 
-export interface Transaction {
+export type ClaimStatus =
+  /** The points are in the wallet */
+  | "paid"
+  /** The points wait for a supervisor */
+  | "held"
+  | "refused";
+
+export interface ClaimDecision {
+  outcome: "released" | "refused";
+  /** Shown to the clinic and to the parent */
+  reason: string;
+  staffId: string;
+  at: string;
+}
+
+/** A clinic's claim that a visit took place. */
+export interface Claim {
   id: string;
+  /** ISO datetime */
+  date: string;
+  facilityId: string;
+  staffId: string;
   parentId: string;
   childId?: string;
+  campaignId: string;
+  /** Which visit of the child's schedule */
+  visitId?: string;
+  points: number;
+  /** 0–100 */
+  anomalyScore: number;
+  /** Why the score is raised */
+  reasons: string[];
+  invoiceName?: string;
+  status: ClaimStatus;
+  decision?: ClaimDecision;
+}
+
+export interface Redemption {
+  id: string;
+  /** ISO datetime */
+  date: string;
+  parentId: string;
+  partnerId: string;
+  points: number;
+  /** Demo voucher code; no partner accepts it */
+  code: string;
+}
+
+export type TxnType = "earn" | "redeem" | "pending" | "refused";
+
+/** One line of the wallet history. Worked out from claims and redemptions, never stored. */
+export interface Transaction {
+  id: string;
   type: TxnType;
   /** Milestone or partner label */
   label: string;
+  childName?: string;
   /** Positive for earn, negative for redeem */
   points: number;
-  balanceAfter: number;
-  date: string; // ISO datetime
-  category?: string;
-}
-
-export interface Partner {
-  id: string;
-  name: string;
-  category: RedemptionCategory;
-  minRedemption: number;
+  /** Balance after this line; empty while the points are not in the wallet */
+  balanceAfter?: number;
+  date: string;
+  /** The supervisor's reason, when there was a decision */
+  reason?: string;
+  code?: string;
 }
 
 export type RedemptionCategory =
@@ -90,61 +143,39 @@ export type RedemptionCategory =
   | "sha"
   | "voucher";
 
+export interface Partner {
+  id: string;
+  name: string;
+  category: RedemptionCategory;
+  minRedemption: number;
+}
+
 // ---- Staff / clinic side --------------------------------------------------
 
-export type StaffRole = "clinic_staff" | "mental_health_partner";
+export type StaffRole = "clinic_staff" | "mental_health_partner" | "supervisor";
 
 export interface Facility {
   id: string;
   name: string;
+  /** What this clinic does, and therefore may issue points for */
+  categories: CampaignCategory[];
 }
 
 export interface StaffUser {
   id: string;
   name: string;
-  email: string;
   role: StaffRole;
-  facilityId: string;
+  /** Empty for supervisors, who belong to no clinic */
+  facilityId?: string;
 }
 
-export interface AuditEntry {
-  id: string;
-  timestamp: string;
-  staffId: string;
-  staffName: string;
-  patientToken: string;
-  campaign: string;
-  points: number;
-  /** 0–100 */
-  anomalyScore: number;
+// ---- The whole demo -------------------------------------------------------
+
+export interface DemoData {
+  /** Day the sample data was made; all sample dates count back from it */
+  startedOn: string;
+  parents: Parent[];
+  children: Child[];
+  claims: Claim[];
+  redemptions: Redemption[];
 }
-
-export type DisputeStatus = "under_review" | "cleared" | "suspended";
-
-export interface DisputeTimelineStep {
-  label: string;
-  at: string;
-  done: boolean;
-}
-
-export interface FlaggedTransaction {
-  id: string;
-  flagType: string;
-  date: string;
-  riskScore: number;
-  status: DisputeStatus;
-  facilityId: string;
-  patientToken: string;
-  timeline: DisputeTimelineStep[];
-}
-
-// ---- Gemini health report (mocked) ---------------------------------------
-
-export interface HealthReport {
-  health_score: number;
-  health_summary: string;
-  lifestyle_recommendations: string[];
-  next_milestone_points: number;
-}
-
-export type AppRole = "patient" | "staff";

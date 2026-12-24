@@ -1,5 +1,6 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { ToastHost } from "@/shared/components";
+import { DemoNotice, ToastHost } from "@/shared/components";
 import RoleSelector from "@/RoleSelector";
 
 import PatientLayout from "@/portals/patient/PatientLayout";
@@ -13,15 +14,20 @@ import HealthReport from "@/portals/patient/screens/HealthReport";
 
 import StaffLogin from "@/portals/staff/screens/StaffLogin";
 import StaffLayout from "@/portals/staff/StaffLayout";
-import FacilityDashboard from "@/portals/staff/screens/FacilityDashboard";
 import IssuePoints from "@/portals/staff/screens/IssuePoints";
 import AuditTrail from "@/portals/staff/screens/AuditTrail";
 import DisputeQueue from "@/portals/staff/screens/DisputeQueue";
 
+// The chart library is large, and only this screen needs it.
+const FacilityDashboard = lazy(
+  () => import("@/portals/staff/screens/FacilityDashboard"),
+);
+
 export default function App() {
   return (
-    <>
+    <div className="flex min-h-full flex-col">
       <ToastHost />
+      <DemoNotice />
       <Routes>
         <Route path="/" element={<RoleSelector />} />
 
@@ -39,7 +45,16 @@ export default function App() {
         {/* Staff portal */}
         <Route path="/staff/login" element={<StaffLogin />} />
         <Route path="/staff" element={<StaffLayout />}>
-          <Route index element={<FacilityDashboard />} />
+          <Route
+            index
+            element={
+              <Suspense
+                fallback={<p className="text-sm text-slate-400">Loading…</p>}
+              >
+                <FacilityDashboard />
+              </Suspense>
+            }
+          />
           <Route path="issue" element={<IssuePoints />} />
           <Route path="audit" element={<AuditTrail />} />
           <Route path="disputes" element={<DisputeQueue />} />
@@ -47,6 +62,6 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </>
+    </div>
   );
 }

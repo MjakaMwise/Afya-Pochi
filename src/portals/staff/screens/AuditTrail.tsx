@@ -1,49 +1,75 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Download, Filter } from "lucide-react";
-import { Button, Card, Select } from "@/shared/components";
+import { Badge, Button, Card, Select } from "@/shared/components";
 import { useDataStore } from "@/shared/store/dataStore";
 import { useToastStore } from "@/shared/store/toastStore";
-import { anomalyBand, formatDateTime } from "@/shared/lib/format";
+import { campaigns, facilities, staff } from "@/shared/mock/catalog";
+import { toCsv } from "@/shared/lib/csv";
+import { anomalyBand, formatDateTime, plural } from "@/shared/lib/format";
+import { claimName, visibleClaims } from "@/shared/lib/points";
+import type { Claim, ClaimStatus } from "@/shared/types";
+import { claimMeta } from "../roles";
 
-type AnomalyFilter = "all" | "normal" | "elevated" | "high" | "critical";
+const nameOf = (list: { id: string; name: string }[], id: string) =>
+  list.find((x) => x.id === id)?.name ?? "";
 
-const bandOf = (s: number): AnomalyFilter =>
-  s >= 70 ? "critical" : s >= 50 ? "high" : s >= 30 ? "elevated" : "normal";
+const statuses = Object.keys(claimMeta) as ClaimStatus[];
 
 export default function AuditTrail() {
-  const auditEntries = useDataStore((s) => s.auditEntries);
-  const campaigns = useDataStore((s) => s.campaigns);
+  const { claims, parents } = useDataStore((s) => s.data);
+  const staffUser = useDataStore((s) => s.staffUser)!;
   const pushToast = useToastStore((s) => s.push);
 
   const [campaign, setCampaign] = useState("all");
-  const [anomaly, setAnomaly] = useState<AnomalyFilter>("all");
+  const [risk, setRisk] = useState("all");
+  const [status, setStatus] = useState("all");
 
-  const rows = useMemo(
-    () =>
-      auditEntries.filter(
-        (e) =>
-          (campaign === "all" || e.campaign === campaign) &&
-          (anomaly === "all" || bandOf(e.anomalyScore) === anomaly),
-      ),
-    [auditEntries, campaign, anomaly],
+  const supervisor = staffUser.role === "supervisor";
+  const mine = visibleClaims(claims, staffUser);
+  const rows = mine.filter(
+    (c) =>
+      (campaign === "all" || c.campaignId === campaign) &&
+      (risk === "all" || anomalyBand(c.anomalyScore).label === risk) &&
+      (status === "all" || c.status === status),
   );
+  const offered = campaigns.filter((c) => mine.some((m) => m.campaignId === c.id));
+  const tokenOf = (c: Claim) =>
+    parents.find((p) => p.id === c.parentId)?.token ?? "";
 
   const exportCsv = () => {
-    const header = "timestamp,staff,patient_token,campaign,points,anomaly_score";
-    const body = rows
-      .map(
-        (r) =>
-          `${r.timestamp},${r.staffName},${r.patientToken},${r.campaign},${r.points},${r.anomalyScore}`,
-      )
-      .join("\n");
-    const blob = new Blob([`${header}\n${body}`], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
+    const csv = toCsv([
+      [
+        "timestamp",
+        "clinic",
+        "staff",
+        "patient_token",
+        "visit",
+        "points",
+        "status",
+        "anomaly_score",
+        "reasons",
+        "supervisor_note",
+      ],
+      ...rows.map((c) => [
+        c.date,
+        nameOf(facilities, c.facilityId),
+        nameOf(staff, c.staffId),
+        tokenOf(c),
+        claimName(c),
+        c.points,
+        claimMeta[c.status].label,
+        c.anomalyScore,
+        c.reasons.join("; "),
+        c.decision?.reason ?? "",
+      ]),
+    ]);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "afya-pochi-audit.csv";
+    a.download = "afya-pochi-demo-audit.csv";
     a.click();
     URL.revokeObjectURL(url);
-    pushToast(`Exported ${rows.length} audit rows to CSV`, "success");
+    pushToast(`${plural(rows.length, "row")} exported to CSV`);
   };
 
   return (
@@ -52,84 +78,116 @@ export default function AuditTrail() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-800">Audit trail</h1>
           <p className="text-sm text-slate-500">
-            Every point-issuance event with its anomaly score.
+            Every claim of {supervisor ? "all clinics" : "your clinic"} with its
+            anomaly score.
           </p>
         </div>
-        <Button variant="secondary" icon={<Download size={16} />} onClick={exportCsv}>
+        <Button
+          variant="secondary"
+          icon={<Download size={16} />}
+          onClick={exportCsv}
+          disabled={rows.length === 0}
+        >
           Export CSV
         </Button>
       </header>
 
       {/* Filters */}
       <Card className="flex flex-wrap items-center gap-3">
-        <span className="flex items-center gap-1 text-xs font-semibold text-slate-400">
+        <span className="flex items-center gap-1 text-xs font-semibold text-slate-500">
           <Filter size={14} /> Filter
         </span>
         <Select
+          aria-label="Visit"
           value={campaign}
           onChange={(e) => setCampaign(e.target.value)}
-          className="w-auto"
+          className="!w-auto"
         >
-          <option value="all">All campaigns</option>
-          {campaigns.map((c) => (
-            <option key={c.id} value={c.name}>
+          <option value="all">All visits</option>
+          {offered.map((c) => (
+            <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </Select>
         <Select
-          value={anomaly}
-          onChange={(e) => setAnomaly(e.target.value as AnomalyFilter)}
-          className="w-auto"
+          aria-label="Risk level"
+          value={risk}
+          onChange={(e) => setRisk(e.target.value)}
+          className="!w-auto"
         >
           <option value="all">All risk levels</option>
-          <option value="normal">Normal (0–30)</option>
-          <option value="elevated">Elevated (30–50)</option>
-          <option value="high">High (50–70)</option>
-          <option value="critical">Critical (70+)</option>
+          <option value="Normal">Normal (0–29)</option>
+          <option value="Elevated">Elevated (30–49)</option>
+          <option value="High">High (50–69)</option>
+          <option value="Critical">Critical (70+)</option>
         </Select>
-        <span className="ml-auto text-xs text-slate-400">
-          {rows.length} events
+        <Select
+          aria-label="Status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="!w-auto"
+        >
+          <option value="all">Paid or not</option>
+          {statuses.map((s) => (
+            <option key={s} value={s}>
+              {claimMeta[s].label}
+            </option>
+          ))}
+        </Select>
+        <span className="ml-auto text-xs text-slate-500">
+          {plural(rows.length, "claim")}
         </span>
       </Card>
 
       {/* Table */}
       <Card padded={false} className="overflow-hidden">
-        <div className="no-scrollbar overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-semibold">Timestamp</th>
+                <th className="px-4 py-3 font-semibold">Time</th>
                 <th className="px-4 py-3 font-semibold">Staff</th>
                 <th className="px-4 py-3 font-semibold">Patient token</th>
-                <th className="px-4 py-3 font-semibold">Campaign</th>
+                <th className="px-4 py-3 font-semibold">Visit</th>
                 <th className="px-4 py-3 text-right font-semibold">Points</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 text-right font-semibold">Anomaly</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((e) => {
-                const band = anomalyBand(e.anomalyScore);
+              {rows.map((c) => {
+                const band = anomalyBand(c.anomalyScore);
                 return (
-                  <tr key={e.id} className="hover:bg-slate-50/60">
+                  <tr key={c.id} className="hover:bg-slate-50/60">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                      {formatDateTime(e.timestamp)}
+                      {formatDateTime(c.date)}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-700">
-                      {e.staffName}
+                      {nameOf(staff, c.staffId)}
+                      {supervisor && (
+                        <span className="block text-xs font-normal text-slate-500">
+                          {nameOf(facilities, c.facilityId)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-500">
-                      {e.patientToken}
+                      {tokenOf(c)}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{e.campaign}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-brand-700">
-                      +{e.points}
+                    <td className="px-4 py-3 text-slate-700">{claimName(c)}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-slate-700">
+                      {c.points}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3">
+                      <Badge tone={claimMeta[c.status].tone}>
+                        {claimMeta[c.status].label}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${band.className}`}
                       >
-                        {e.anomalyScore} · {band.label}
+                        {c.anomalyScore} · {band.label}
                       </span>
                     </td>
                   </tr>
@@ -137,6 +195,11 @@ export default function AuditTrail() {
               })}
             </tbody>
           </table>
+          {rows.length === 0 && (
+            <p className="p-6 text-center text-sm text-slate-500">
+              No claims match these filters.
+            </p>
+          )}
         </div>
       </Card>
     </div>

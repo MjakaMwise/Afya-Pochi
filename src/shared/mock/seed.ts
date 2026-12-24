@@ -1,287 +1,348 @@
-import type {
-  AuditEntry,
-  Campaign,
-  Child,
-  Facility,
-  FlaggedTransaction,
-  Milestone,
-  Parent,
-  Partner,
-  StaffUser,
-  Transaction,
-} from "@/shared/types";
+import type { Child, DemoData, Gender, Parent } from "@/shared/types";
+import { patientToken } from "@/shared/lib/codes";
+import { addDays, toDate, toDay } from "@/shared/lib/dates";
+import { decideClaim, recordClaim, redeem } from "@/shared/lib/points";
+import { dueDate, VISITS } from "@/shared/lib/schedule";
 
-// Reference "today" for the mock — keeps relative dates deterministic.
-export const NOW = new Date("2026-05-30T09:00:00+03:00");
+/**
+ * The sample families and what happened to them so far. All people are
+ * invented, and their phone numbers start with 0199, which is set aside for
+ * tests. Every date counts back from today, so the demo never gets old.
+ */
+interface SampleFamily {
+  id: string;
+  name: string;
+  /** Joined this many days ago. Earlier visits are only in the paper booklet. */
+  joined: number;
+  children: { id: string; name: string; gender: Gender; ageInDays: number }[];
+}
 
-// ---------------------------------------------------------------------------
-// Campaigns
-// ---------------------------------------------------------------------------
-export const campaigns: Campaign[] = [
-  {
-    id: "cmp_bcg",
-    name: "BCG Vaccine",
-    nameSw: "Chanjo ya BCG",
-    description: "At-birth BCG immunization against tuberculosis.",
-    points: 150,
-    category: "vaccine",
-  },
-  {
-    id: "cmp_6wk",
-    name: "6-Week Immunization",
-    nameSw: "Chanjo ya Wiki 6",
-    description: "Pentavalent, polio & pneumococcal doses at six weeks.",
-    points: 200,
-    category: "vaccine",
-  },
-  {
-    id: "cmp_prenatal",
-    name: "Prenatal Check-In",
-    nameSw: "Kliniki ya Wajawazito",
-    description: "Scheduled antenatal clinic visit and screening.",
-    points: 180,
-    category: "checkup",
-  },
-  {
-    id: "cmp_mh",
-    name: "Mental Health Consult",
-    nameSw: "Ushauri wa Afya ya Akili",
-    description: "Counselling session with a registered mental-health partner.",
-    points: 200,
-    category: "mental_health",
-  },
-  {
-    id: "cmp_vita",
-    name: "Vitamin A",
-    nameSw: "Vitamini A",
-    description: "Vitamin A supplementation for under-fives.",
-    points: 100,
-    category: "nutrition",
-  },
-  {
-    id: "cmp_delivery",
-    name: "Skilled Delivery",
-    nameSw: "Kujifungua Hospitalini",
-    description: "Hospital birth attended by a skilled health worker.",
-    points: 400,
-    category: "checkup",
-    invoiceRequiredAbove: 300,
-  },
-];
-
-/** Global threshold above which a clinic event needs an invoice upload. */
-export const INVOICE_THRESHOLD = 300;
-/** Minimum points per redemption transaction. */
-export const REDEMPTION_MIN = 100;
-/** Days a parent must wait between mental-health consults. */
-export const MH_COOLDOWN_DAYS = 14;
-
-// ---------------------------------------------------------------------------
-// Parents
-// ---------------------------------------------------------------------------
-export const parents: Parent[] = [
+const families: SampleFamily[] = [
   {
     id: "par_amina",
     name: "Amina Wanjiku",
-    phone: "+254712345678",
-    nationalId: "29381756",
-    walletPoints: 1240,
-    kycStatus: "verified",
-    // ~11.5 months ago → triggers the expiry warning
-    oldestPointsDate: "2025-06-12T10:00:00+03:00",
-    // 10 days ago → MH consult on cooldown
-    lastMentalHealthConsult: "2026-05-20T14:30:00+03:00",
+    joined: 390,
+    children: [
+      { id: "chd_zawadi", name: "Zawadi Wanjiku", gender: "female", ageInDays: 172 },
+      { id: "chd_baraka", name: "Baraka Wanjiku", gender: "male", ageInDays: 1475 },
+    ],
   },
   {
     id: "par_james",
     name: "James Otieno",
-    phone: "+254723456789",
-    nationalId: "31562094",
-    walletPoints: 760,
-    kycStatus: "verified",
-    oldestPointsDate: "2026-02-01T10:00:00+03:00",
+    joined: 330,
+    children: [{ id: "chd_neema", name: "Neema Otieno", gender: "female", ageInDays: 590 }],
+  },
+  {
+    id: "par_mary",
+    name: "Mary Chebet",
+    joined: 90,
+    children: [{ id: "chd_brian", name: "Brian Chebet", gender: "male", ageInDays: 51 }],
+  },
+  {
+    id: "par_hassan",
+    name: "Hassan Abdi",
+    joined: 90,
+    children: [{ id: "chd_ifrah", name: "Ifrah Abdi", gender: "female", ageInDays: 80 }],
+  },
+  {
+    id: "par_ruth",
+    name: "Ruth Moraa",
+    joined: 70,
+    children: [{ id: "chd_caleb", name: "Caleb Moraa", gender: "male", ageInDays: 107 }],
+  },
+  {
+    id: "par_joseph",
+    name: "Joseph Kilonzo",
+    joined: 12,
+    children: [{ id: "chd_mwende", name: "Mwende Kilonzo", gender: "female", ageInDays: 10 }],
+  },
+  {
+    id: "par_lilian",
+    name: "Lilian Akinyi",
+    joined: 60,
+    children: [{ id: "chd_joy", name: "Joy Akinyi", gender: "female", ageInDays: 52 }],
+  },
+  {
+    id: "par_samuel",
+    name: "Samuel Kariuki",
+    joined: 20,
+    children: [{ id: "chd_wambui", name: "Wambui Kariuki", gender: "female", ageInDays: 9 }],
+  },
+  {
+    id: "par_fatuma",
+    name: "Fatuma Said",
+    joined: 150,
+    children: [{ id: "chd_omar", name: "Omar Said", gender: "male", ageInDays: 300 }],
+  },
+  {
+    id: "par_dennis",
+    name: "Dennis Barasa",
+    joined: 200,
+    children: [{ id: "chd_nekesa", name: "Nekesa Barasa", gender: "female", ageInDays: 560 }],
+  },
+  {
+    id: "par_janet",
+    name: "Janet Nyambura",
+    joined: 200,
+    children: [{ id: "chd_ian", name: "Ian Nyambura", gender: "male", ageInDays: 120 }],
+  },
+  {
+    id: "par_paul",
+    name: "Paul Lekishon",
+    joined: 210,
+    children: [{ id: "chd_naserian", name: "Naserian Lekishon", gender: "female", ageInDays: 745 }],
+  },
+  {
+    id: "par_halima",
+    name: "Halima Juma",
+    joined: 110,
+    children: [{ id: "chd_rehema", name: "Rehema Juma", gender: "female", ageInDays: 30 }],
+  },
+  {
+    id: "par_victor",
+    name: "Victor Mutua",
+    joined: 40,
+    children: [{ id: "chd_mutheu", name: "Mutheu Mutua", gender: "female", ageInDays: 3662 }],
+  },
+  {
+    id: "par_caroline",
+    name: "Caroline Jepkorir",
+    joined: 140,
+    children: [{ id: "chd_kibet", name: "Kibet Jepkorir", gender: "male", ageInDays: 200 }],
+  },
+  // Expecting her first child.
+  { id: "par_beatrice", name: "Beatrice Wairimu", joined: 64, children: [] },
+  {
+    id: "par_george",
+    name: "George Onyango",
+    joined: 55,
+    children: [{ id: "chd_akoth", name: "Akoth Onyango", gender: "female", ageInDays: 47 }],
+  },
+  {
+    id: "par_zainab",
+    name: "Zainab Mwinyi",
+    joined: 105,
+    children: [{ id: "chd_salim", name: "Salim Mwinyi", gender: "male", ageInDays: 100 }],
+  },
+  {
+    id: "par_philip",
+    name: "Philip Rotich",
+    joined: 15,
+    children: [{ id: "chd_chela", name: "Chela Rotich", gender: "female", ageInDays: 2 }],
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Children (3 total)
-// ---------------------------------------------------------------------------
-export const children: Child[] = [
-  {
-    id: "chd_zawadi",
-    parentId: "par_amina",
-    name: "Zawadi Wanjiku",
-    dob: "2025-11-10",
-    gender: "female",
-    healthScore: 82,
-    lastActivity: "2026-05-18T11:00:00+03:00",
+/** Something that happened a number of days ago, at a time of that day. */
+interface SampleEvent {
+  daysAgo: number;
+  time: string;
+  apply: (data: DemoData, at: Date) => DemoData;
+}
+
+/** A sample event follows the same rules as a click. tests/seed.test.ts checks that none is refused. */
+const next = (
+  data: DemoData,
+  result: { ok: true; data: DemoData } | { ok: false },
+) => (result.ok ? result.data : data);
+
+const visit = (
+  daysAgo: number,
+  time: string,
+  staffId: string,
+  childId: string,
+  visitId: string,
+): SampleEvent => ({
+  daysAgo,
+  time,
+  apply: (data, at) =>
+    next(
+      data,
+      recordClaim(
+        data,
+        {
+          staffId,
+          parentId: families.find((f) => f.children.some((c) => c.id === childId))!.id,
+          childId,
+          visitId,
+          campaignId: VISITS.find((v) => v.id === visitId)!.campaignId,
+          invoiceName: "sample-invoice.pdf",
+        },
+        at,
+      ),
+    ),
+});
+
+const parentVisit =
+  (campaignId: string) =>
+  (daysAgo: number, time: string, staffId: string, parentId: string): SampleEvent => ({
+    daysAgo,
+    time,
+    apply: (data, at) =>
+      next(data, recordClaim(data, { staffId, parentId, campaignId }, at)),
+  });
+const prenatal = parentVisit("cmp_prenatal");
+const consult = parentVisit("cmp_mh");
+
+/** The supervisor decides about the claim that has waited longest. */
+const decision = (
+  daysAgo: number,
+  time: string,
+  outcome: "released" | "refused",
+  reason: string,
+): SampleEvent => ({
+  daysAgo,
+  time,
+  apply: (data, at) => {
+    const claimId = data.claims.find((c) => c.status === "held")?.id ?? "";
+    return next(
+      data,
+      decideClaim(data, { staffId: "stf_mercy", claimId, outcome, reason }, at),
+    );
   },
-  {
-    id: "chd_baraka",
-    parentId: "par_amina",
-    name: "Baraka Wanjiku",
-    dob: "2022-03-04",
-    gender: "male",
-    healthScore: 64,
-    lastActivity: "2026-04-30T09:20:00+03:00",
-  },
-  {
-    id: "chd_neema",
-    parentId: "par_james",
-    name: "Neema Otieno",
-    dob: "2024-08-22",
-    gender: "female",
-    healthScore: 48,
-    lastActivity: "2026-05-10T15:45:00+03:00",
-  },
+});
+
+const redemption = (
+  daysAgo: number,
+  time: string,
+  parentId: string,
+  partnerId: string,
+  points: number,
+): SampleEvent => ({
+  daysAgo,
+  time,
+  apply: (data, at) => next(data, redeem(data, { parentId, partnerId, points }, at)),
+});
+
+/** Oldest first. */
+export const sampleEvents: SampleEvent[] = [
+  // Amina joins while expecting Zawadi. Some of these points are 11 months old by now.
+  prenatal(358, "09:20", "stf_grace", "par_amina"),
+  visit(357, "09:40", "stf_grace", "chd_baraka", "vita36"),
+  visit(312, "10:05", "stf_peter", "chd_neema", "m9"),
+  prenatal(310, "11:15", "stf_lucy", "par_amina"),
+  redemption(240, "16:05", "par_amina", "ptn_dawa_mfano", 100),
+  visit(222, "09:30", "stf_grace", "chd_neema", "vita12"),
+  visit(190, "10:40", "stf_faith", "chd_baraka", "vita42"),
+  visit(189, "08:50", "stf_lucy", "chd_naserian", "m18"),
+  visit(189, "08:55", "stf_lucy", "chd_naserian", "vita18"),
+  visit(185, "11:30", "stf_peter", "chd_nekesa", "vita12"),
+  visit(172, "08:30", "stf_lucy", "chd_zawadi", "delivery"),
+  visit(171, "10:15", "stf_grace", "chd_zawadi", "birth"),
+  consult(155, "14:00", "stf_esther", "par_paul"),
+  prenatal(150, "09:10", "stf_grace", "par_janet"),
+  prenatal(134, "09:25", "stf_peter", "par_janet"),
+  consult(130, "15:30", "stf_daniel", "par_dennis"),
+  visit(129, "09:40", "stf_faith", "chd_zawadi", "w6"),
+  visit(129, "12:10", "stf_grace", "chd_kibet", "w10"),
+  visit(118, "10:20", "stf_lucy", "chd_ian", "birth"),
+  visit(112, "11:45", "stf_grace", "chd_omar", "vita6"),
+  visit(101, "09:15", "stf_lucy", "chd_zawadi", "w10"),
+  visit(100, "10:30", "stf_peter", "chd_kibet", "w14"),
+  prenatal(100, "13:20", "stf_grace", "par_halima"),
+  visit(99, "09:50", "stf_peter", "chd_salim", "birth"),
+  consult(90, "14:15", "stf_daniel", "par_caroline"),
+  visit(79, "10:10", "stf_peter", "chd_ifrah", "birth"),
+  visit(77, "09:35", "stf_grace", "chd_ian", "w6"),
+  consult(75, "11:00", "stf_esther", "par_hassan"),
+  visit(72, "10:25", "stf_grace", "chd_zawadi", "w14"),
+  prenatal(72, "12:40", "stf_lucy", "par_halima"),
+  visit(64, "09:55", "stf_lucy", "chd_caleb", "w6"),
+  consult(60, "15:10", "stf_daniel", "par_fatuma"),
+  prenatal(60, "10:45", "stf_lucy", "par_beatrice"),
+  visit(57, "11:20", "stf_lucy", "chd_salim", "w6"),
+  visit(51, "07:50", "stf_lucy", "chd_brian", "delivery"),
+  visit(51, "09:05", "stf_grace", "chd_joy", "birth"),
+  visit(50, "10:35", "stf_grace", "chd_brian", "birth"),
+  visit(49, "09:45", "stf_peter", "chd_ian", "w10"),
+  visit(47, "08:15", "stf_grace", "chd_akoth", "delivery"),
+  visit(46, "10:50", "stf_lucy", "chd_akoth", "birth"),
+  consult(45, "14:30", "stf_daniel", "par_james"),
+  prenatal(44, "12:15", "stf_peter", "par_halima"),
+  consult(40, "10:00", "stf_esther", "par_lilian"),
+  visit(37, "09:30", "stf_grace", "chd_ifrah", "w6"),
+  visit(36, "11:10", "stf_peter", "chd_caleb", "w10"),
+  consult(33, "15:45", "stf_daniel", "par_ruth"),
+  prenatal(32, "10:20", "stf_grace", "par_beatrice"),
+  visit(30, "06:40", "stf_peter", "chd_rehema", "delivery"),
+  redemption(30, "17:20", "par_james", "ptn_mfano_airtime", 100),
+  visit(29, "09:25", "stf_grace", "chd_rehema", "birth"),
+  visit(29, "10:55", "stf_grace", "chd_salim", "w10"),
+  redemption(28, "15:50", "par_amina", "ptn_mfano_supermarket", 120),
+  consult(26, "11:30", "stf_esther", "par_janet"),
+  visit(21, "09:15", "stf_lucy", "chd_ian", "w14"),
+
+  // A visit that was already paid is claimed again, and refused.
+  visit(20, "15:35", "stf_peter", "chd_zawadi", "w14"),
+  visit(20, "10:05", "stf_peter", "chd_omar", "m9"),
+  decision(19, "09:10", "refused", "This visit was already paid. Each visit counts once."),
+
+  consult(18, "14:20", "stf_esther", "par_lilian"),
+  visit(13, "10:30", "stf_lucy", "chd_kibet", "vita6"),
+  consult(12, "09:00", "stf_esther", "par_beatrice"),
+  consult(10, "14:30", "stf_daniel", "par_amina"),
+
+  // One person confirms six visits in a day. The last one is held, and released.
+  visit(9, "08:20", "stf_faith", "chd_brian", "w6"),
+  visit(9, "09:05", "stf_faith", "chd_ifrah", "w10"),
+  visit(9, "10:15", "stf_faith", "chd_caleb", "w14"),
+  visit(9, "11:40", "stf_faith", "chd_mwende", "birth"),
+  visit(9, "13:55", "stf_faith", "chd_joy", "w6"),
+  visit(9, "16:20", "stf_faith", "chd_wambui", "delivery"),
+  decision(8, "10:40", "released", "Checked with the clinic: Faith worked alone that day."),
+
+  visit(8, "11:25", "stf_grace", "chd_wambui", "birth"),
+  visit(7, "09:20", "stf_lucy", "chd_nekesa", "m18"),
+  visit(7, "09:25", "stf_lucy", "chd_nekesa", "vita18"),
+  visit(6, "10:45", "stf_peter", "chd_naserian", "vita24"),
+  visit(5, "09:35", "stf_grace", "chd_akoth", "w6"),
+  consult(5, "15:00", "stf_daniel", "par_janet"),
+  prenatal(4, "11:05", "stf_peter", "par_beatrice"),
+  visit(3, "10:10", "stf_grace", "chd_mutheu", "hpv"),
+  consult(3, "13:30", "stf_esther", "par_mary"),
+  visit(2, "07:30", "stf_peter", "chd_chela", "delivery"),
+  visit(2, "09:50", "stf_lucy", "chd_salim", "w14"),
+  visit(1, "09:15", "stf_grace", "chd_chela", "birth"),
+
+  // Two repeats from yesterday that the supervisor has not decided yet.
+  visit(1, "14:10", "stf_lucy", "chd_neema", "vita12"),
+  prenatal(1, "15:25", "stf_grace", "par_beatrice"),
 ];
 
-// ---------------------------------------------------------------------------
-// Milestones (per child)
-// ---------------------------------------------------------------------------
-export const milestones: Milestone[] = [
-  // Zawadi
-  { id: "ms_1", campaignId: "cmp_bcg", childId: "chd_zawadi", status: "complete", dueDate: "2025-11-12" },
-  { id: "ms_2", campaignId: "cmp_6wk", childId: "chd_zawadi", status: "complete", dueDate: "2025-12-22" },
-  { id: "ms_3", campaignId: "cmp_vita", childId: "chd_zawadi", status: "upcoming", dueDate: "2026-06-10" },
-  { id: "ms_4", campaignId: "cmp_mh", childId: "chd_zawadi", status: "upcoming", dueDate: "2026-06-20" },
-  // Baraka
-  { id: "ms_5", campaignId: "cmp_vita", childId: "chd_baraka", status: "overdue", dueDate: "2026-05-15" },
-  { id: "ms_6", campaignId: "cmp_6wk", childId: "chd_baraka", status: "complete", dueDate: "2022-04-15" },
-  { id: "ms_7", campaignId: "cmp_mh", childId: "chd_baraka", status: "upcoming", dueDate: "2026-06-28" },
-  // Neema
-  { id: "ms_8", campaignId: "cmp_6wk", childId: "chd_neema", status: "overdue", dueDate: "2026-05-02" },
-  { id: "ms_9", campaignId: "cmp_vita", childId: "chd_neema", status: "upcoming", dueDate: "2026-06-05" },
-  { id: "ms_10", campaignId: "cmp_bcg", childId: "chd_neema", status: "complete", dueDate: "2024-08-24" },
-];
+/** The families as they are today, with every event played in order. */
+export function createSampleData(now: Date = new Date()): DemoData {
+  const today = toDay(now);
+  const parents: Parent[] = families.map((f, i) => ({
+    id: f.id,
+    name: f.name,
+    phone: `+254199000${101 + i}`,
+    token: patientToken(i + 1),
+    // Amina opened her notices two weeks ago, so a few are new.
+    noticesSeenAt:
+      f.id === "par_amina" ? toDate(addDays(today, -14)).toISOString() : undefined,
+  }));
+  const children: Child[] = families.flatMap((f) =>
+    f.children.map(({ ageInDays, ...child }) => {
+      const dob = addDays(today, -ageInDays);
+      const joined = addDays(today, -f.joined);
+      return {
+        ...child,
+        parentId: f.id,
+        dob,
+        booklet: VISITS.filter((v) => dueDate(dob, v) < joined).map((v) => v.id),
+      };
+    }),
+  );
 
-// ---------------------------------------------------------------------------
-// Transactions (10, mixing earns + redemptions)
-// ---------------------------------------------------------------------------
-export const transactions: Transaction[] = [
-  { id: "txn_01", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "BCG Vaccine", points: 150, balanceAfter: 150, date: "2025-11-12T10:15:00+03:00", category: "vaccine" },
-  { id: "txn_02", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "6-Week Immunization", points: 200, balanceAfter: 350, date: "2025-12-22T09:40:00+03:00", category: "vaccine" },
-  { id: "txn_03", parentId: "par_amina", type: "redeem", label: "Dawa Mfano Pharmacy", points: -120, balanceAfter: 230, date: "2026-01-08T16:05:00+03:00", category: "pharmacy" },
-  { id: "txn_04", parentId: "par_amina", childId: "chd_baraka", type: "earn", label: "Prenatal Check-In", points: 180, balanceAfter: 410, date: "2026-02-14T11:25:00+03:00", category: "checkup" },
-  { id: "txn_05", parentId: "par_amina", type: "earn", label: "Mental Health Consult", points: 200, balanceAfter: 610, date: "2026-03-02T13:10:00+03:00", category: "mental_health" },
-  { id: "txn_06", parentId: "par_amina", type: "redeem", label: "Mfano Chemist", points: -150, balanceAfter: 460, date: "2026-03-20T10:00:00+03:00", category: "pharmacy" },
-  { id: "txn_07", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "Skilled Delivery", points: 400, balanceAfter: 860, date: "2026-04-05T08:30:00+03:00", category: "checkup" },
-  { id: "txn_08", parentId: "par_amina", type: "earn", label: "Vitamin A", points: 100, balanceAfter: 960, date: "2026-04-22T14:50:00+03:00", category: "nutrition" },
-  { id: "txn_09", parentId: "par_amina", type: "earn", label: "Mental Health Consult", points: 200, balanceAfter: 1160, date: "2026-05-20T14:30:00+03:00", category: "mental_health" },
-  { id: "txn_10", parentId: "par_amina", type: "pending", label: "SHA contribution — pending", points: 80, balanceAfter: 1240, date: "2026-05-28T12:00:00+03:00", category: "checkup" },
-  // James (running balance independent)
-  { id: "txn_11", parentId: "par_james", childId: "chd_neema", type: "earn", label: "BCG Vaccine", points: 150, balanceAfter: 150, date: "2024-08-24T10:00:00+03:00", category: "vaccine" },
-  { id: "txn_12", parentId: "par_james", type: "earn", label: "Prenatal Check-In", points: 180, balanceAfter: 330, date: "2025-12-10T09:00:00+03:00", category: "checkup" },
-  { id: "txn_13", parentId: "par_james", type: "redeem", label: "Duka la Dawa Mfano", points: -100, balanceAfter: 230, date: "2026-03-15T15:30:00+03:00", category: "pharmacy" },
-  { id: "txn_14", parentId: "par_james", type: "earn", label: "Vitamin A", points: 100, balanceAfter: 330, date: "2026-04-18T11:10:00+03:00", category: "nutrition" },
-  { id: "txn_15", parentId: "par_james", type: "earn", label: "6-Week Immunization", points: 200, balanceAfter: 530, date: "2026-05-06T13:20:00+03:00", category: "vaccine" },
-];
-
-// ---------------------------------------------------------------------------
-// Redemption partners (3 per category). All names are invented: "mfano" is
-// Swahili for "example". Use a real name only after its owner has agreed.
-// ---------------------------------------------------------------------------
-export const partners: Partner[] = [
-  { id: "ptn_dawa_mfano", name: "Dawa Mfano Pharmacy", category: "pharmacy", minRedemption: 100 },
-  { id: "ptn_mfano_chemist", name: "Mfano Chemist", category: "pharmacy", minRedemption: 100 },
-  { id: "ptn_duka_la_dawa", name: "Duka la Dawa Mfano", category: "pharmacy", minRedemption: 120 },
-  { id: "ptn_daktari_mfano", name: "Daktari Mfano Online", category: "telemedicine", minRedemption: 150 },
-  { id: "ptn_mfano_telecare", name: "Mfano Telecare", category: "telemedicine", minRedemption: 150 },
-  { id: "ptn_mfano_video", name: "Mfano Video Clinic", category: "telemedicine", minRedemption: 200 },
-  { id: "ptn_sha_own", name: "Own SHA contribution", category: "sha", minRedemption: 300 },
-  { id: "ptn_sha_relative", name: "SHA contribution for a relative", category: "sha", minRedemption: 250 },
-  { id: "ptn_sha_savings", name: "Savings for the next SHA payment", category: "sha", minRedemption: 200 },
-  { id: "ptn_mfano_supermarket", name: "Mfano Supermarket", category: "voucher", minRedemption: 100 },
-  { id: "ptn_mfano_airtime", name: "Mfano Airtime", category: "voucher", minRedemption: 100 },
-  { id: "ptn_soko_mfano", name: "Soko Mfano Groceries", category: "voucher", minRedemption: 150 },
-];
-
-// ---------------------------------------------------------------------------
-// Staff side. The clinics and their staff are invented too.
-// ---------------------------------------------------------------------------
-export const facilities: Facility[] = [
-  { id: "fac_clinic", name: "Mfano Mother & Child Clinic" },
-  { id: "fac_counselling", name: "Mfano Counselling Centre" },
-];
-
-export const staff: StaffUser[] = [
-  {
-    id: "stf_grace",
-    name: "Grace Achieng",
-    email: "grace@clinic.example",
-    role: "clinic_staff",
-    facilityId: "fac_clinic",
-  },
-  {
-    id: "stf_daniel",
-    name: "Daniel Mwangi",
-    email: "daniel@counselling.example",
-    role: "mental_health_partner",
-    facilityId: "fac_counselling",
-  },
-  {
-    id: "stf_faith",
-    name: "Faith Kamau",
-    email: "faith@clinic.example",
-    role: "clinic_staff",
-    facilityId: "fac_clinic",
-  },
-];
-
-export const auditEntries: AuditEntry[] = [
-  { id: "aud_01", timestamp: "2026-05-29T08:12:00+03:00", staffId: "stf_grace", staffName: "Grace Achieng", patientToken: "PT-9X4K2", campaign: "6-Week Immunization", points: 200, anomalyScore: 12 },
-  { id: "aud_02", timestamp: "2026-05-29T09:40:00+03:00", staffId: "stf_grace", staffName: "Grace Achieng", patientToken: "PT-7H1M9", campaign: "BCG Vaccine", points: 150, anomalyScore: 28 },
-  { id: "aud_03", timestamp: "2026-05-29T10:05:00+03:00", staffId: "stf_faith", staffName: "Faith Kamau", patientToken: "PT-2K8L4", campaign: "Skilled Delivery", points: 400, anomalyScore: 44 },
-  { id: "aud_04", timestamp: "2026-05-29T11:20:00+03:00", staffId: "stf_grace", staffName: "Grace Achieng", patientToken: "PT-5R3T1", campaign: "Vitamin A", points: 100, anomalyScore: 61 },
-  { id: "aud_05", timestamp: "2026-05-29T12:55:00+03:00", staffId: "stf_faith", staffName: "Faith Kamau", patientToken: "PT-8B6N2", campaign: "Prenatal Check-In", points: 180, anomalyScore: 74 },
-  { id: "aud_06", timestamp: "2026-05-30T08:02:00+03:00", staffId: "stf_grace", staffName: "Grace Achieng", patientToken: "PT-1Z9Q7", campaign: "6-Week Immunization", points: 200, anomalyScore: 19 },
-  { id: "aud_07", timestamp: "2026-05-30T08:48:00+03:00", staffId: "stf_grace", staffName: "Grace Achieng", patientToken: "PT-4W2E8", campaign: "Vitamin A", points: 100, anomalyScore: 33 },
-];
-
-export const disputes: FlaggedTransaction[] = [
-  {
-    id: "dsp_01",
-    flagType: "Velocity spike",
-    date: "2026-05-29T12:55:00+03:00",
-    riskScore: 74,
-    status: "under_review",
-    facilityId: "fac_clinic",
-    patientToken: "PT-8B6N2",
-    timeline: [
-      { label: "Flag raised by engine", at: "2026-05-29T12:55:00+03:00", done: true },
-      { label: "Points frozen in escrow", at: "2026-05-29T12:56:00+03:00", done: true },
-      { label: "Preliminary review (48h window)", at: "2026-05-30T12:55:00+03:00", done: false },
-      { label: "Super-admin escalation", at: "2026-05-31T12:55:00+03:00", done: false },
-    ],
-  },
-  {
-    id: "dsp_02",
-    flagType: "Same-staff pattern",
-    date: "2026-05-28T15:10:00+03:00",
-    riskScore: 58,
-    status: "cleared",
-    facilityId: "fac_clinic",
-    patientToken: "PT-3M5K9",
-    timeline: [
-      { label: "Flag raised by engine", at: "2026-05-28T15:10:00+03:00", done: true },
-      { label: "Points frozen in escrow", at: "2026-05-28T15:11:00+03:00", done: true },
-      { label: "Preliminary review (48h window)", at: "2026-05-29T09:00:00+03:00", done: true },
-      { label: "Cleared — points released", at: "2026-05-29T09:30:00+03:00", done: true },
-    ],
-  },
-  {
-    id: "dsp_03",
-    flagType: "Duplicate milestone",
-    date: "2026-05-27T10:00:00+03:00",
-    riskScore: 88,
-    status: "suspended",
-    facilityId: "fac_clinic",
-    patientToken: "PT-6P2D4",
-    timeline: [
-      { label: "Flag raised by engine", at: "2026-05-27T10:00:00+03:00", done: true },
-      { label: "Points frozen in escrow", at: "2026-05-27T10:01:00+03:00", done: true },
-      { label: "Preliminary review (48h window)", at: "2026-05-28T10:00:00+03:00", done: true },
-      { label: "Super-admin escalation — suspended", at: "2026-05-29T10:00:00+03:00", done: true },
-    ],
-  },
-];
+  const start: DemoData = { startedOn: today, parents, children, claims: [], redemptions: [] };
+  const time = (e: SampleEvent) => {
+    const at = toDate(addDays(today, -e.daysAgo));
+    const [hours, minutes] = e.time.split(":").map(Number);
+    at.setHours(hours, minutes);
+    return at;
+  };
+  return sampleEvents
+    .map((event) => ({ event, at: time(event) }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .reduce((data, { event, at }) => event.apply(data, at), start);
+}

@@ -1,32 +1,38 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Stethoscope, Mail, Lock, ChevronLeft } from "lucide-react";
-import { Button, Card, Field, Input, Badge } from "@/shared/components";
-import { useDataStore, facilities } from "@/shared/store/dataStore";
-import { staff } from "@/shared/mock/seed";
+import { Stethoscope, ChevronLeft } from "lucide-react";
+import { Badge, Button, Card, Field, Select } from "@/shared/components";
+import { useDataStore } from "@/shared/store/dataStore";
+import { facilities, staff } from "@/shared/mock/catalog";
+import { roleMeta } from "../roles";
+
+const workplaces = [
+  ...facilities.map((f) => ({
+    name: f.name,
+    people: staff.filter((s) => s.facilityId === f.id),
+  })),
+  { name: "All clinics", people: staff.filter((s) => !s.facilityId) },
+];
 
 export default function StaffLogin() {
   const navigate = useNavigate();
   const staffLogin = useDataStore((s) => s.staffLogin);
-  const [email, setEmail] = useState("grace@clinic.example");
-  const [password, setPassword] = useState("demo1234");
+  const [staffId, setStaffId] = useState(staff[0].id);
 
-  const previewUser =
-    staff.find((s) => s.email.toLowerCase() === email.toLowerCase().trim()) ??
-    staff[0];
-  const facility = facilities.find((f) => f.id === previewUser.facilityId);
+  const person = staff.find((s) => s.id === staffId)!;
+  const workplace = workplaces.find((w) => w.people.includes(person))!;
 
   const submit = () => {
-    staffLogin(email);
+    staffLogin(staffId);
     navigate("/staff");
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-100 to-canvas px-5 py-12">
+    <div className="flex flex-1 items-center justify-center bg-gradient-to-br from-slate-100 to-canvas px-5 py-12">
       <div className="w-full max-w-md">
         <button
           onClick={() => navigate("/")}
-          className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-slate-600"
+          className="mb-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-700"
         >
           <ChevronLeft size={14} /> Switch role
         </button>
@@ -44,58 +50,41 @@ export default function StaffLogin() {
             </div>
           </div>
 
-          <Field label="Work email">
-            <div className="relative">
-              <Mail
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <Input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="pl-9"
-                placeholder="you@clinic.example"
-              />
-            </div>
-          </Field>
-
-          <Field label="Password">
-            <div className="relative">
-              <Lock
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+          <Field
+            label="Who do you want to be?"
+            hint="These people are invented, so the demo needs no password."
+          >
+            <Select
+              value={staffId}
+              onChange={(e) => setStaffId(e.target.value)}
+            >
+              {workplaces.map((w) => (
+                <optgroup key={w.name} label={w.name}>
+                  {w.people.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
           </Field>
 
           {/* Role + facility preview */}
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
             <div>
-              <p className="text-xs text-slate-400">Signing in as</p>
-              <p className="text-sm font-bold text-slate-800">
-                {previewUser.name}
-              </p>
-              <p className="text-xs text-slate-500">{facility?.name}</p>
+              <p className="text-xs text-slate-500">Signing in as</p>
+              <p className="text-sm font-bold text-slate-800">{person.name}</p>
+              <p className="text-xs text-slate-500">{workplace.name}</p>
             </div>
-            <Badge tone={previewUser.role === "clinic_staff" ? "brand" : "blue"}>
-              {previewUser.role === "clinic_staff"
-                ? "Clinic Staff"
-                : "Mental Health Partner"}
+            <Badge tone={roleMeta[person.role].tone}>
+              {roleMeta[person.role].label}
             </Badge>
           </div>
 
           <Button block size="lg" onClick={submit}>
             Sign in
           </Button>
-          <p className="text-center text-xs text-slate-400">
-            Demo accounts: grace@clinic.example · daniel@counselling.example
-          </p>
         </Card>
       </div>
     </div>

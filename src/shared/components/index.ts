@@ -1,9 +1,11 @@
 export { Button } from "./Button";
 export { Card } from "./Card";
-export { Badge, PointsBadge } from "./Badge";
+export { Badge } from "./Badge";
 export { Avatar } from "./Avatar";
 export { HealthRing } from "./HealthRing";
 export { Drawer } from "./Drawer";
 export { ToastHost } from "./ToastHost";
-export { Field, Input, Select } from "./Input";
+export { Field, FormError, Input, Select } from "./Input";
 export { SegmentedControl } from "./SegmentedControl";
+export { DemoNotice } from "./DemoNotice";
+export { ErrorBoundary } from "./ErrorBoundary";

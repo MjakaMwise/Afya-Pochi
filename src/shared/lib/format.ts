@@ -1,4 +1,4 @@
-import { NOW } from "@/shared/mock/seed";
+import { addMonths, daysBetween, toDate, today as currentDay, type Day } from "./dates";
 
 /** Points are pegged 1:1 to KES. */
 export const formatKES = (points: number) =>
@@ -6,6 +6,11 @@ export const formatKES = (points: number) =>
 
 export const formatPoints = (points: number) =>
   `${points.toLocaleString("en-KE")} pts`;
+
+export const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 export const initials = (name: string) =>
   name
@@ -15,52 +20,43 @@ export const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase())
     .join("");
 
-export const avatarUrl = (name: string, color = "1D9E75") =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    name,
-  )}&background=${color}&color=fff&bold=true&format=svg`;
-
-export function ageFromDob(dob: string): string {
-  const birth = new Date(dob);
-  const months =
-    (NOW.getFullYear() - birth.getFullYear()) * 12 +
-    (NOW.getMonth() - birth.getMonth());
-  if (months < 24) return `${Math.max(months, 0)} months`;
-  return `${Math.floor(months / 12)} years`;
+/** "6 weeks" while the schedule counts in weeks, then "7 months", then "4 years". */
+export function ageFromDob(dob: Day, today: Day = currentDay()): string {
+  const weeks = Math.floor(daysBetween(dob, today) / 7);
+  if (weeks < 1) return "Newborn";
+  if (weeks <= 14) return plural(weeks, "week");
+  const birth = toDate(dob);
+  const now = toDate(today);
+  let months =
+    (now.getFullYear() - birth.getFullYear()) * 12 +
+    (now.getMonth() - birth.getMonth());
+  if (addMonths(dob, months) > today) months -= 1;
+  return months < 24
+    ? plural(months, "month")
+    : plural(Math.floor(months / 12), "year");
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-KE", {
+export const formatDate = (iso: string): string =>
+  toDate(iso).toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-}
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-KE", {
+export const formatDateTime = (iso: string): string =>
+  toDate(iso).toLocaleString("en-KE", {
     day: "numeric",
     month: "short",
+    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
-}
 
-/** Whole days from `iso` to NOW (positive = in the past). */
-export function daysSince(iso: string): number {
-  return Math.floor((NOW.getTime() - new Date(iso).getTime()) / 86_400_000);
-}
-
-/** Whole days from NOW to `iso` (positive = in the future). */
-export function daysUntil(iso: string): number {
-  return Math.ceil((new Date(iso).getTime() - NOW.getTime()) / 86_400_000);
-}
-
-export function monthsSince(iso: string): number {
-  const d = new Date(iso);
-  return (
-    (NOW.getFullYear() - d.getFullYear()) * 12 + (NOW.getMonth() - d.getMonth())
-  );
+/** "Due in 11 days", "Due today", "12 days overdue" */
+export function dueText(dueDate: Day, today: Day = currentDay()): string {
+  const days = daysBetween(today, dueDate);
+  if (days < 0) return `${plural(-days, "day")} overdue`;
+  return days === 0 ? "Due today" : `Due in ${plural(days, "day")}`;
 }
 
 export const healthScoreColor = (score: number) =>

@@ -1,151 +1,143 @@
 import { useState } from "react";
-import { Sparkles, Wand2, ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { Badge, Button, Card, HealthRing, Select } from "@/shared/components";
+import { ArrowLeft, ClipboardList } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Badge, Card, HealthRing, Select } from "@/shared/components";
 import { useActiveParent } from "@/shared/store/selectors";
-import {
-  generateHealthReport,
-} from "@/shared/store/dataStore";
-import { healthScoreColor } from "@/shared/lib/format";
-import type { HealthReport as Report } from "@/shared/types";
+import { today } from "@/shared/lib/dates";
+import { ageFromDob, dueText } from "@/shared/lib/format";
+import { FEEDING_SOURCE, healthReport } from "@/shared/lib/report";
+import { dueVisits } from "@/shared/lib/schedule";
 
 export default function HealthReport() {
-  const navigate = useNavigate();
   const { children } = useActiveParent();
   const [childId, setChildId] = useState(children[0]?.id ?? "");
-  const [loading, setLoading] = useState(false);
-  const [report, setReport] = useState<Report | null>(null);
-
   const child = children.find((c) => c.id === childId);
-
-  const run = async () => {
-    if (!child) return;
-    setLoading(true);
-    setReport(null);
-    const res = await generateHealthReport(child);
-    setReport(res);
-    setLoading(false);
-  };
+  const report = child && healthReport(child, child.milestones, today());
+  const visits = child && dueVisits(child.milestones);
 
   return (
     <div className="space-y-4 pt-2">
-      <button
-        onClick={() => navigate("/app")}
+      <Link
+        to="/app"
         className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500"
       >
         <ArrowLeft size={16} /> Home
-      </button>
+      </Link>
 
       <header className="flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-accent text-white">
-          <Sparkles size={24} />
+          <ClipboardList size={24} />
         </span>
         <div>
           <h1 className="text-xl font-extrabold text-slate-800">
-            AI Health Report
+            Health report
           </h1>
-          <p className="text-sm text-slate-500">Powered by Gemini · mock</p>
+          <p className="text-sm text-slate-500">
+            Worked out from the visits of your child
+          </p>
         </div>
       </header>
 
-      <Card className="space-y-3">
-        <label className="block text-sm font-semibold text-slate-700">
-          Choose a child
-        </label>
-        <Select value={childId} onChange={(e) => setChildId(e.target.value)}>
-          {children.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-        <Button
-          block
-          size="lg"
-          icon={<Wand2 size={18} />}
-          onClick={run}
-          disabled={loading}
-        >
-          {loading ? "Analysing…" : "Generate my health report"}
-        </Button>
-      </Card>
-
-      {/* Loading skeleton */}
-      {loading && (
-        <Card className="space-y-4">
-          <div className="flex items-center gap-4">
-            <div className="h-24 w-24 animate-pulse rounded-full bg-slate-100" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
-            </div>
-          </div>
-          <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
-          <div className="h-3 w-5/6 animate-pulse rounded bg-slate-100" />
-          <div className="flex gap-2">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-7 w-24 animate-pulse rounded-full bg-slate-100"
-              />
-            ))}
-          </div>
+      {!child && (
+        <Card className="text-center text-sm text-slate-500">
+          No child yet.{" "}
+          <Link to="/app/children" className="font-semibold text-brand-700">
+            Add a child
+          </Link>{" "}
+          to see a report.
         </Card>
       )}
 
-      {/* Result */}
-      {report && !loading && (
-        <Card className="space-y-5 animate-fade-in">
-          <div className="flex items-center gap-4">
-            <HealthRing score={report.health_score} size={104} />
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Health score
-              </p>
-              <p
-                className="text-4xl font-extrabold"
-                style={{ color: healthScoreColor(report.health_score) }}
+      {child && report && visits && (
+        <>
+          <Card>
+            <label className="block space-y-2 text-sm font-semibold text-slate-700">
+              <span>Choose a child</span>
+              <Select
+                value={childId}
+                onChange={(e) => setChildId(e.target.value)}
               >
-                {report.health_score}
-              </p>
+                {children.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </Card>
+
+          <Card key={child.id} className="space-y-5 animate-fade-in">
+            <div className="flex items-center gap-4">
+              <HealthRing score={report.score} size={104} />
+              <div>
+                <p className="text-base font-bold text-slate-800">
+                  {child.name}
+                </p>
+                <p className="text-sm text-slate-500">{ageFromDob(child.dob)}</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {visits.done} of {visits.due} visits due so far are done
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div>
-            <p className="mb-1 text-sm font-bold text-slate-700">Summary</p>
-            <p className="text-sm leading-relaxed text-slate-600">
-              {report.health_summary}
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2 text-sm font-bold text-slate-700">
-              Lifestyle recommendations
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {report.lifestyle_recommendations.map((r) => (
-                <span
-                  key={r}
-                  className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700"
-                >
-                  {r}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between rounded-2xl bg-gradient-to-br from-brand to-accent px-4 py-3 text-white">
             <div>
-              <p className="text-xs text-white/80">Next milestone reward</p>
-              <p className="text-lg font-extrabold">
-                +{report.next_milestone_points} pts
+              <p className="mb-1 text-sm font-bold text-slate-700">Summary</p>
+              <p className="text-sm leading-relaxed text-slate-600">
+                {report.summary}
               </p>
             </div>
-            <Badge tone="green" className="bg-white/20 text-white">
-              KES {report.next_milestone_points}
-            </Badge>
-          </div>
-        </Card>
+
+            {report.next.length > 0 && (
+              <div>
+                <p className="mb-2 text-sm font-bold text-slate-700">
+                  What to do next
+                </p>
+                <ul className="space-y-2">
+                  {report.next.map(({ milestone, name, points }) => (
+                    <li
+                      key={milestone.id}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2"
+                    >
+                      <span className="text-sm text-slate-700">
+                        {name}
+                        <span
+                          className={`block text-xs ${milestone.status === "overdue" ? "font-semibold text-red-600" : "text-slate-500"}`}
+                        >
+                          {dueText(milestone.dueDate)}
+                        </span>
+                      </span>
+                      <Badge tone="brand" className="shrink-0">
+                        +{points} pts
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {report.feeding && (
+              <div>
+                <p className="mb-1 text-sm font-bold text-slate-700">Feeding</p>
+                <p className="text-sm leading-relaxed text-slate-600">
+                  {report.feeding}
+                </p>
+                <a
+                  href={FEEDING_SOURCE.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-brand-700 underline"
+                >
+                  {FEEDING_SOURCE.title}
+                </a>
+              </div>
+            )}
+
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+              The score only counts visits. This is not medical advice: ask your
+              clinic when you are worried.
+            </p>
+          </Card>
+        </>
       )}
     </div>
   );

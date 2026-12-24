@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type Tone =
+export type Tone =
   | "brand"
   | "green"
   | "amber"
@@ -34,14 +34,5 @@ export function Badge({
     >
       {children}
     </span>
-  );
-}
-
-/** Points reward badge — always paired with KES peg via title. */
-export function PointsBadge({ points }: { points: number }) {
-  return (
-    <Badge tone="brand">
-      +{points} pts
-    </Badge>
   );
 }

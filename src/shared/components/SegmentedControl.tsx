@@ -15,8 +15,10 @@ export function SegmentedControl<T extends string>({
       {options.map((opt) => (
         <button
           key={opt.value}
+          type="button"
+          aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
-          className={`rounded-lg font-semibold transition-all ${
+          className={`whitespace-nowrap rounded-lg font-semibold transition-all ${
             size === "sm" ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
           } ${
             value === opt.value

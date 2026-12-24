@@ -1,41 +1,39 @@
+import { useMemo } from "react";
+import { today } from "@/shared/lib/dates";
+import { heldPoints, oldPoints, walletBalance, walletHistory } from "@/shared/lib/points";
+import { healthScore, milestonesFor } from "@/shared/lib/schedule";
 import { useDataStore } from "./dataStore";
-import { monthsSince } from "@/shared/lib/format";
 
 /** Resolve the active patient account and everything attached to it. */
 export function useActiveParent() {
+  const data = useDataStore((s) => s.data);
   const activeParentId = useDataStore((s) => s.activeParentId);
-  const parents = useDataStore((s) => s.parents);
-  const children = useDataStore((s) => s.children);
-  const transactions = useDataStore((s) => s.transactions);
-  const milestones = useDataStore((s) => s.milestones);
+  const day = today();
 
-  const parent =
-    parents.find((p) => p.id === activeParentId) ?? parents[0] ?? null;
+  return useMemo(() => {
+    const parent =
+      data.parents.find((p) => p.id === activeParentId) ?? data.parents[0];
+    const children = data.children
+      .filter((c) => c.parentId === parent.id)
+      .map((c) => {
+        const milestones = milestonesFor(c, data.claims, day);
+        return { ...c, milestones, healthScore: healthScore(milestones) };
+      });
+    const milestones = children
+      .flatMap((c) => c.milestones)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-  const myChildren = parent
-    ? children.filter((c) => c.parentId === parent.id)
-    : [];
-  const myTransactions = parent
-    ? transactions
-        .filter((t) => t.parentId === parent.id)
-        .slice()
-        .sort((a, b) => +new Date(b.date) - +new Date(a.date))
-    : [];
-  const myMilestones = parent
-    ? milestones.filter((m) =>
-        myChildren.some((c) => c.id === m.childId),
-      )
-    : [];
-
-  const pointsExpiringSoon = parent
-    ? monthsSince(parent.oldestPointsDate) >= 11
-    : false;
-
-  return {
-    parent,
-    children: myChildren,
-    transactions: myTransactions,
-    milestones: myMilestones,
-    pointsExpiringSoon,
-  };
+    return {
+      parent,
+      children,
+      milestones,
+      transactions: walletHistory(data, parent.id),
+      balance: walletBalance(data, parent.id),
+      heldPoints: heldPoints(data, parent.id),
+      oldPoints: oldPoints(data, parent.id, day),
+      familyScore: healthScore(milestones),
+    };
+  }, [data, activeParentId, day]);
 }
+
+export type ChildView = ReturnType<typeof useActiveParent>["children"][number];

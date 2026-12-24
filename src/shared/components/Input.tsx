@@ -34,3 +34,16 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     </select>
   );
 }
+
+/** Says what to change before a form can be sent. */
+export function FormError({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p
+      role="alert"
+      className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+    >
+      {children}
+    </p>
+  );
+}
