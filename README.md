@@ -3,7 +3,7 @@
 Afya Pochi is a Kenyan preventative-health incentive platform. Families earn
 wellness points for completing health milestones (vaccines, check-ups,
 mental-health consults), and redeem those points for pharmacy credit,
-telemedicine, NHIF premiums, and partner vouchers. Clinic staff verify
+telemedicine, SHA contributions, and partner vouchers. Clinic staff verify
 milestones and issue points, backed by an anomaly-scoring and dispute workflow.
 
 This repository is a fully interactive front-end mockup. All data is seeded
@@ -175,7 +175,7 @@ The mock dataset in `src/shared/mock/seed.ts` includes:
   (400, which exercises the invoice-upload path).
 - Transactions mixing earns and redemptions, with running balances per parent.
 - Twelve redemption partners across four categories (pharmacy, telemedicine,
-  NHIF, voucher). Their names are invented ("mfano" is Swahili for "example").
+  SHA, voucher). Their names are invented ("mfano" is Swahili for "example").
 - Staff users, facilities, audit entries, and flagged-transaction disputes.
 
 ## Notes and limitations

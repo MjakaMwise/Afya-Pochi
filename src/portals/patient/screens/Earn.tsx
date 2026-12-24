@@ -185,7 +185,7 @@ export default function Earn() {
             {
               icon: Sparkles,
               title: "Redeem when you're ready",
-              body: "Spend points at pharmacies, on telemedicine, NHIF premiums or partner vouchers.",
+              body: "Spend points at pharmacies, on telemedicine, SHA contributions or partner vouchers.",
             },
           ].map((step) => (
             <li key={step.title} className="flex gap-3">

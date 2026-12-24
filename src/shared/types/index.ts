@@ -87,7 +87,7 @@ export interface Partner {
 export type RedemptionCategory =
   | "pharmacy"
   | "telemedicine"
-  | "nhif"
+  | "sha"
   | "voucher";
 
 // ---- Staff / clinic side --------------------------------------------------

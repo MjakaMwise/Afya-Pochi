@@ -25,7 +25,7 @@ const categories: {
 }[] = [
   { key: "pharmacy", label: "Pharmacy", icon: Pill, tone: "bg-brand-50 text-brand-700" },
   { key: "telemedicine", label: "Telemedicine", icon: Video, tone: "bg-sky-50 text-sky-700" },
-  { key: "nhif", label: "NHIF Premium", icon: ShieldPlus, tone: "bg-violet-50 text-violet-700" },
+  { key: "sha", label: "SHA Contribution", icon: ShieldPlus, tone: "bg-violet-50 text-violet-700" },
   { key: "voucher", label: "Partner Voucher", icon: Ticket, tone: "bg-amber-50 text-amber-700" },
 ];
 
