@@ -80,6 +80,14 @@ describe("a normal claim", () => {
     expect(recordClaim(family, sixWeeks, at("2026-02-12")).ok).toBe(true);
   });
 
+  test("for Vitamin A pays one dose at a time, and none after the fifth birthday", () => {
+    const dose = (months: number) => ({ ...birth, visitId: `vita${months}`, campaignId: "cmp_vita" });
+    expect(recordClaim(family, dose(6), at("2027-08-01")).ok).toBe(false);
+    expect(recordClaim(family, dose(12), at("2027-08-01")).ok).toBe(false);
+    expect(claim(family, dose(18), "2027-08-01").claim.status).toBe("paid");
+    expect(recordClaim(family, dose(54), at("2031-01-01")).ok).toBe(false);
+  });
+
   test("needs a child of this parent and a visit that fits", () => {
     for (const wrong of [
       { ...birth, childId: undefined },

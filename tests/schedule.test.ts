@@ -108,6 +108,20 @@ describe("status of a milestone", () => {
     expect(status("w6", [], "2026-06-01", child({ booklet: ["w6"] }))).toBe("complete");
   });
 
+  test("a missed Vitamin A dose gives way to the next one, and all end at 5 years", () => {
+    const doses = (today: string, claims: Claim[] = []) =>
+      milestonesFor(child(), claims, today)
+        .filter((m) => m.campaignId === "cmp_vita" && m.status !== "upcoming")
+        .map((m) => `${m.visitId} ${m.status}`);
+    expect(doses("2027-01-30")).toEqual(["vita6 overdue"]);
+    expect(doses("2027-02-01")).toEqual(["vita12 overdue"]);
+    expect(doses("2031-01-30")).toEqual(["vita54 overdue"]);
+    expect(doses("2031-01-31")).toEqual([]);
+    // What a clinic recorded in time stays on the list.
+    expect(doses("2031-01-31", [claim("vita6")])).toEqual(["vita6 complete"]);
+    expect(status("m9", [], "2031-01-31")).toBe("overdue");
+  });
+
   test("the delivery is never overdue", () => {
     expect(status("delivery", [], "2030-01-01")).toBe("open");
     expect(status("delivery", [claim("delivery")], "2030-01-01")).toBe("complete");

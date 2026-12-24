@@ -111,6 +111,8 @@ are constants in `mock/catalog.ts`:
 - **Reviews**: only a supervisor decides, once, and with a reason that clinic and
   parent can read.
 - **Clinics** issue only their own `categories` and see only their own claims.
+- **Missed visits**: a visit with `untilMonths` (Vitamin A) leaves the list from that
+  age on, and can then no longer be confirmed.
 - **Schedule**: `VISITS` in `schedule.ts` follows the source named there. Change
   the visits, the source and its date, and the test together.
 

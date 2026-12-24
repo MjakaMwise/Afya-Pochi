@@ -24,11 +24,16 @@ export interface Visit {
   weeks?: number;
   months?: number;
   girlsOnly?: boolean;
+  /** Age in months from which the visit no longer takes place */
+  untilMonths?: number;
   /** Not on the schedule: confirmed once at most, but never due or overdue */
   unscheduled?: boolean;
 }
 
-/** Vitamin A starts at 6 months and is "given after every 6 months until 5 years". */
+/**
+ * Vitamin A starts at 6 months and is "given after every 6 months until 5 years".
+ * A missed dose is not made up for: the next one takes its place.
+ */
 const VITAMIN_A_MONTHS = [6, 12, 18, 24, 30, 36, 42, 48, 54];
 
 export const VISITS: Visit[] = [
@@ -44,6 +49,7 @@ export const VISITS: Visit[] = [
     campaignId: "cmp_vita",
     age: `${months} months`,
     months,
+    untilMonths: months + 6,
   })),
   { id: "hpv", campaignId: "cmp_hpv", age: "10 years", months: 120, girlsOnly: true },
 ];
@@ -53,14 +59,17 @@ export const dueDate = (dob: Day, visit: Visit): Day =>
     ? addDays(dob, (visit.weeks ?? 0) * 7)
     : addMonths(dob, visit.months);
 
-/** Every visit of a child with its date and status, in the order of the dates. */
+/**
+ * Every visit of a child with its date and status, in the order of the dates.
+ * Visits that were missed and can no longer take place are left out.
+ */
 export function milestonesFor(
   child: Child,
   claims: Claim[],
   today: Day = currentDay(),
 ): Milestone[] {
   return VISITS.filter((v) => !v.girlsOnly || child.gender === "female")
-    .map((visit) => {
+    .flatMap((visit) => {
       const due = dueDate(child.dob, visit);
       const mine = claims.filter(
         (c) => c.childId === child.id && c.visitId === visit.id,
@@ -71,6 +80,11 @@ export function milestonesFor(
       if (paid || child.booklet.includes(visit.id)) status = "complete";
       else if (mine.some((c) => c.status === "held")) status = "in_review";
       else if (visit.unscheduled) status = "open";
+      else if (
+        visit.untilMonths !== undefined &&
+        addMonths(child.dob, visit.untilMonths) <= today
+      )
+        return [];
       else status = due < today ? "overdue" : "upcoming";
 
       return {

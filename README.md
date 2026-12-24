@@ -52,6 +52,7 @@ two.
 - A claim with an anomaly score of 50 or more is held until a supervisor decides.
   A visit that was already recorded reaches 53 on its own.
 - A visit cannot be confirmed before it is due.
+- A missed Vitamin A dose cannot be confirmed any more once the next one is due.
 - 14 days between two mental-health consults of a parent. A second prenatal
   check-in within 14 days is held.
 - Events above 300 points need an invoice (the demo attaches a sample).
