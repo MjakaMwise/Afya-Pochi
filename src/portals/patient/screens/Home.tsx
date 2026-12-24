@@ -18,6 +18,7 @@ import { campaigns } from "@/shared/mock/catalog";
 import {
   dueText,
   firstName,
+  formatDate,
   formatDateTime,
   formatKES,
   formatPoints,
@@ -261,7 +262,9 @@ export default function Home() {
                   )}
                 </p>
                 <p className="text-sm text-slate-600">{n.text}</p>
-                <p className="text-xs text-slate-500">{formatDateTime(n.date)}</p>
+                <p className="text-xs text-slate-500">{n.kind === "due" || n.kind === "overdue"
+                    ? formatDate(n.date)
+                    : formatDateTime(n.date)}</p>
               </div>
             </li>
           ))}

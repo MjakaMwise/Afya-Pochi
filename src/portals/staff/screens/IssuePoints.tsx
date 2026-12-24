@@ -364,7 +364,7 @@ export default function IssuePoints() {
                   <span className="text-xs font-semibold text-slate-500">
                     Anomaly score
                   </span>
-                  <Badge className={anomalyBand(preview.score).className}>
+                  <Badge tone={anomalyBand(preview.score).tone}>
                     {preview.score} · {anomalyBand(preview.score).label}
                   </Badge>
                 </div>

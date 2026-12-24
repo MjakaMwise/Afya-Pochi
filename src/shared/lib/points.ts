@@ -177,10 +177,10 @@ export function computeAnomaly(input: {
   }
   if (input.sameStaffTodayCount >= 5) {
     score += 22;
-    reasons.push("Same staff has issued many events today");
+    reasons.push("Many claims by the same person that day");
   } else if (input.sameStaffTodayCount >= 3) {
     score += 12;
-    reasons.push("Same staff has issued several events today");
+    reasons.push("Several claims by the same person that day");
   }
   if (input.recordedBefore) {
     score += 45;

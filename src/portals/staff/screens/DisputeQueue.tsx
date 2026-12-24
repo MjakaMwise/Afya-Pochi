@@ -87,7 +87,7 @@ export default function DisputeQueue() {
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1.5">
-                    <Badge className={anomalyBand(c.anomalyScore).className}>
+                    <Badge tone={anomalyBand(c.anomalyScore).tone}>
                       Risk {c.anomalyScore}
                     </Badge>
                     <Badge tone={statusOf(c).tone}>{statusOf(c).label}</Badge>

@@ -171,7 +171,7 @@ export default function AuditTrail() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500">
                       {tokenOf(c)}
                     </td>
                     <td className="px-4 py-3 text-slate-700">{claimName(c)}</td>
@@ -184,11 +184,9 @@ export default function AuditTrail() {
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${band.className}`}
-                      >
+                      <Badge tone={band.tone}>
                         {c.anomalyScore} · {band.label}
-                      </span>
+                      </Badge>
                     </td>
                   </tr>
                 );

@@ -96,7 +96,7 @@ export default function Onboarding() {
         >
           <Field
             label="Phone number"
-            hint="Only numbers that start with 0199 work here. They belong to nobody."
+            hint="Only numbers that start with 0199 work here. They are set aside for tests."
           >
             <Input
               value={phone}

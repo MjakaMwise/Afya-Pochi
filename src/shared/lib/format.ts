@@ -65,16 +65,10 @@ export const healthScoreColor = (score: number) =>
 export const healthScoreLabel = (score: number) =>
   score > 70 ? "Good" : score >= 40 ? "Fair" : "Needs attention";
 
-/** Anomaly chip color band for the staff audit trail. */
-export function anomalyBand(score: number): {
-  label: string;
-  className: string;
-} {
-  if (score >= 70)
-    return { label: "Critical", className: "bg-red-100 text-red-700" };
-  if (score >= 50)
-    return { label: "High", className: "bg-orange-100 text-orange-700" };
-  if (score >= 30)
-    return { label: "Elevated", className: "bg-amber-100 text-amber-700" };
-  return { label: "Normal", className: "bg-brand-100 text-brand-700" };
+/** Name and colour of an anomaly score in the staff portal. */
+export function anomalyBand(score: number) {
+  if (score >= 70) return { label: "Critical", tone: "red" } as const;
+  if (score >= 50) return { label: "High", tone: "orange" } as const;
+  if (score >= 30) return { label: "Elevated", tone: "amber" } as const;
+  return { label: "Normal", tone: "brand" } as const;
 }
