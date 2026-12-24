@@ -19,6 +19,7 @@ import { useDataStore, computeAnomaly } from "@/shared/store/dataStore";
 import { useToastStore } from "@/shared/store/toastStore";
 import { INVOICE_THRESHOLD } from "@/shared/mock/seed";
 import { formatKES, ageFromDob, anomalyBand } from "@/shared/lib/format";
+import { phoneMatches } from "@/shared/lib/phone";
 import type { Parent } from "@/shared/types";
 
 export default function IssuePoints() {
@@ -42,8 +43,7 @@ export default function IssuePoints() {
     if (!q) return [];
     return parents.filter(
       (p) =>
-        p.phone.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q),
+        phoneMatches(p.phone, query) || p.name.toLowerCase().includes(q),
     );
   }, [parents, query]);
 
@@ -126,7 +126,7 @@ export default function IssuePoints() {
                     setQuery(e.target.value);
                     setSelected(null);
                   }}
-                  placeholder="+2547… or Amina"
+                  placeholder="0712… or Amina"
                   className="h-11 w-full rounded-xl border border-slate-200 pl-9 pr-4 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                 />
               </div>
