@@ -35,3 +35,12 @@ test("a child cannot be added to an account that does not exist", () => {
   const child = { parentId: "nobody", name: "Test", dob: toDay(new Date()), gender: "male" } as const;
   expect(addChild(data, child, toDate(child.dob)).ok).toBe(false);
 });
+
+test("a child cannot be added twice to one family, but a twin can", () => {
+  const { parentId, name, dob, gender } = data.children[0];
+  const add = (over: object) => addChild(data, { parentId, name, dob, gender, ...over }, new Date()).ok;
+  expect(add({})).toBe(false);
+  expect(add({ name: ` ${name.toLowerCase().replace(" ", "  ")} ` })).toBe(false);
+  expect(add({ name: "Twin Mfano" })).toBe(true);
+  expect(add({ parentId: "par_mary" })).toBe(true);
+});

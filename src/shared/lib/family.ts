@@ -74,6 +74,15 @@ export function addChild(
     return refuse("This account does not exist.");
   const problem = childProblem(input, toDay(now));
   if (problem) return refuse(problem);
+  // Entered twice, a child could get the points for every visit twice.
+  const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+  const twice = data.children.some(
+    (c) =>
+      c.parentId === input.parentId &&
+      c.dob === input.dob &&
+      plain(c.name) === plain(input.name),
+  );
+  if (twice) return refuse("This child is already in your family.");
 
   const child: Child = {
     id: `chd_${data.children.length + 1}`,
