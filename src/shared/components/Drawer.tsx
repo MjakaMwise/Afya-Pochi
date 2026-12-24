@@ -1,5 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+
+/** Longest usual time between the two clicks of a double click. */
+const DOUBLE_CLICK_MS = 500;
 
 /** Slide-over drawer used for info panels and detail views. */
 export function Drawer({
@@ -25,7 +28,17 @@ export function Drawer({
     return () => before?.focus();
   }, [open]);
 
-  if (!open) return null;
+  // The second half of a double click must not reach the page behind the drawer.
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setClosing(true);
+    return () => {
+      setTimeout(() => setClosing(false), DOUBLE_CLICK_MS);
+    };
+  }, [open]);
+
+  if (!open) return closing ? <div className="fixed inset-0 z-50" /> : null;
 
   const panel =
     side === "right"
