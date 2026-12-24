@@ -95,7 +95,12 @@ export default function FacilityDashboard() {
               }}
               formatter={(v: number) => [formatPoints(v), "Issued"]}
             />
-            <Bar dataKey="points" radius={[8, 8, 0, 0]} fill="#1D9E75" />
+            <Bar
+              dataKey="points"
+              radius={[8, 8, 0, 0]}
+              fill="#1D9E75"
+              isAnimationActive={false}
+            />
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -131,7 +136,12 @@ export default function FacilityDashboard() {
                 }}
                 formatter={(v: number) => [formatPoints(v), "Issued"]}
               />
-              <Bar dataKey="points" radius={[0, 6, 6, 0]}>
+              <Bar
+                dataKey="points"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={24}
+                isAnimationActive={false}
+              >
                 {topVisits.map((_, i) => (
                   <Cell
                     key={i}
