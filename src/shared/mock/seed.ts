@@ -161,10 +161,10 @@ export const milestones: Milestone[] = [
 export const transactions: Transaction[] = [
   { id: "txn_01", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "BCG Vaccine", points: 150, balanceAfter: 150, date: "2025-11-12T10:15:00+03:00", category: "vaccine" },
   { id: "txn_02", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "6-Week Immunization", points: 200, balanceAfter: 350, date: "2025-12-22T09:40:00+03:00", category: "vaccine" },
-  { id: "txn_03", parentId: "par_amina", type: "redeem", label: "Goodlife Pharmacy", points: -120, balanceAfter: 230, date: "2026-01-08T16:05:00+03:00", category: "pharmacy" },
+  { id: "txn_03", parentId: "par_amina", type: "redeem", label: "Dawa Mfano Pharmacy", points: -120, balanceAfter: 230, date: "2026-01-08T16:05:00+03:00", category: "pharmacy" },
   { id: "txn_04", parentId: "par_amina", childId: "chd_baraka", type: "earn", label: "Prenatal Check-In", points: 180, balanceAfter: 410, date: "2026-02-14T11:25:00+03:00", category: "checkup" },
   { id: "txn_05", parentId: "par_amina", type: "earn", label: "Mental Health Consult", points: 200, balanceAfter: 610, date: "2026-03-02T13:10:00+03:00", category: "mental_health" },
-  { id: "txn_06", parentId: "par_amina", type: "redeem", label: "Haltons Pharmacy", points: -150, balanceAfter: 460, date: "2026-03-20T10:00:00+03:00", category: "pharmacy" },
+  { id: "txn_06", parentId: "par_amina", type: "redeem", label: "Mfano Chemist", points: -150, balanceAfter: 460, date: "2026-03-20T10:00:00+03:00", category: "pharmacy" },
   { id: "txn_07", parentId: "par_amina", childId: "chd_zawadi", type: "earn", label: "Skilled Delivery", points: 400, balanceAfter: 860, date: "2026-04-05T08:30:00+03:00", category: "checkup" },
   { id: "txn_08", parentId: "par_amina", type: "earn", label: "Vitamin A", points: 100, balanceAfter: 960, date: "2026-04-22T14:50:00+03:00", category: "nutrition" },
   { id: "txn_09", parentId: "par_amina", type: "earn", label: "Mental Health Consult", points: 200, balanceAfter: 1160, date: "2026-05-20T14:30:00+03:00", category: "mental_health" },
@@ -172,58 +172,59 @@ export const transactions: Transaction[] = [
   // James (running balance independent)
   { id: "txn_11", parentId: "par_james", childId: "chd_neema", type: "earn", label: "BCG Vaccine", points: 150, balanceAfter: 150, date: "2024-08-24T10:00:00+03:00", category: "vaccine" },
   { id: "txn_12", parentId: "par_james", type: "earn", label: "Prenatal Check-In", points: 180, balanceAfter: 330, date: "2025-12-10T09:00:00+03:00", category: "checkup" },
-  { id: "txn_13", parentId: "par_james", type: "redeem", label: "Medisel Kenya", points: -100, balanceAfter: 230, date: "2026-03-15T15:30:00+03:00", category: "pharmacy" },
+  { id: "txn_13", parentId: "par_james", type: "redeem", label: "Duka la Dawa Mfano", points: -100, balanceAfter: 230, date: "2026-03-15T15:30:00+03:00", category: "pharmacy" },
   { id: "txn_14", parentId: "par_james", type: "earn", label: "Vitamin A", points: 100, balanceAfter: 330, date: "2026-04-18T11:10:00+03:00", category: "nutrition" },
   { id: "txn_15", parentId: "par_james", type: "earn", label: "6-Week Immunization", points: 200, balanceAfter: 530, date: "2026-05-06T13:20:00+03:00", category: "vaccine" },
 ];
 
 // ---------------------------------------------------------------------------
-// Redemption partners (3 per category)
+// Redemption partners (3 per category). All names are invented: "mfano" is
+// Swahili for "example". Use a real name only after its owner has agreed.
 // ---------------------------------------------------------------------------
 export const partners: Partner[] = [
-  { id: "ptn_goodlife", name: "Goodlife Pharmacy", category: "pharmacy", minRedemption: 100 },
-  { id: "ptn_haltons", name: "Haltons Pharmacy", category: "pharmacy", minRedemption: 100 },
-  { id: "ptn_medisel", name: "Medisel Kenya", category: "pharmacy", minRedemption: 120 },
-  { id: "ptn_mydawa", name: "MYDAWA Telecare", category: "telemedicine", minRedemption: 150 },
-  { id: "ptn_daktari", name: "Daktari Africa", category: "telemedicine", minRedemption: 150 },
-  { id: "ptn_pharmaccess", name: "PharmAccess Connect", category: "telemedicine", minRedemption: 200 },
+  { id: "ptn_dawa_mfano", name: "Dawa Mfano Pharmacy", category: "pharmacy", minRedemption: 100 },
+  { id: "ptn_mfano_chemist", name: "Mfano Chemist", category: "pharmacy", minRedemption: 100 },
+  { id: "ptn_duka_la_dawa", name: "Duka la Dawa Mfano", category: "pharmacy", minRedemption: 120 },
+  { id: "ptn_daktari_mfano", name: "Daktari Mfano Online", category: "telemedicine", minRedemption: 150 },
+  { id: "ptn_mfano_telecare", name: "Mfano Telecare", category: "telemedicine", minRedemption: 150 },
+  { id: "ptn_mfano_video", name: "Mfano Video Clinic", category: "telemedicine", minRedemption: 200 },
   { id: "ptn_nhif1", name: "NHIF — Lipa Pole Pole", category: "nhif", minRedemption: 300 },
   { id: "ptn_nhif2", name: "SHA Top-up", category: "nhif", minRedemption: 250 },
   { id: "ptn_nhif3", name: "Linda Mama Cover", category: "nhif", minRedemption: 200 },
-  { id: "ptn_naivas", name: "Naivas Voucher", category: "voucher", minRedemption: 100 },
-  { id: "ptn_safaricom", name: "Safaricom Airtime", category: "voucher", minRedemption: 100 },
-  { id: "ptn_carrefour", name: "Carrefour Voucher", category: "voucher", minRedemption: 150 },
+  { id: "ptn_mfano_supermarket", name: "Mfano Supermarket", category: "voucher", minRedemption: 100 },
+  { id: "ptn_mfano_airtime", name: "Mfano Airtime", category: "voucher", minRedemption: 100 },
+  { id: "ptn_soko_mfano", name: "Soko Mfano Groceries", category: "voucher", minRedemption: 150 },
 ];
 
 // ---------------------------------------------------------------------------
-// Staff side
+// Staff side. The clinics and their staff are invented too.
 // ---------------------------------------------------------------------------
 export const facilities: Facility[] = [
-  { id: "fac_pumwani", name: "Pumwani Maternity Hospital" },
-  { id: "fac_mathari", name: "Mathari Mental Health Centre" },
+  { id: "fac_clinic", name: "Mfano Mother & Child Clinic" },
+  { id: "fac_counselling", name: "Mfano Counselling Centre" },
 ];
 
 export const staff: StaffUser[] = [
   {
     id: "stf_grace",
     name: "Grace Achieng",
-    email: "grace@pumwani.go.ke",
+    email: "grace@clinic.example",
     role: "clinic_staff",
-    facilityId: "fac_pumwani",
+    facilityId: "fac_clinic",
   },
   {
     id: "stf_daniel",
     name: "Daniel Mwangi",
-    email: "daniel@mathari.go.ke",
+    email: "daniel@counselling.example",
     role: "mental_health_partner",
-    facilityId: "fac_mathari",
+    facilityId: "fac_counselling",
   },
   {
     id: "stf_faith",
     name: "Faith Kamau",
-    email: "faith@pumwani.go.ke",
+    email: "faith@clinic.example",
     role: "clinic_staff",
-    facilityId: "fac_pumwani",
+    facilityId: "fac_clinic",
   },
 ];
 
@@ -244,7 +245,7 @@ export const disputes: FlaggedTransaction[] = [
     date: "2026-05-29T12:55:00+03:00",
     riskScore: 74,
     status: "under_review",
-    facilityId: "fac_pumwani",
+    facilityId: "fac_clinic",
     patientToken: "PT-8B6N2",
     timeline: [
       { label: "Flag raised by engine", at: "2026-05-29T12:55:00+03:00", done: true },
@@ -259,7 +260,7 @@ export const disputes: FlaggedTransaction[] = [
     date: "2026-05-28T15:10:00+03:00",
     riskScore: 58,
     status: "cleared",
-    facilityId: "fac_pumwani",
+    facilityId: "fac_clinic",
     patientToken: "PT-3M5K9",
     timeline: [
       { label: "Flag raised by engine", at: "2026-05-28T15:10:00+03:00", done: true },
@@ -274,7 +275,7 @@ export const disputes: FlaggedTransaction[] = [
     date: "2026-05-27T10:00:00+03:00",
     riskScore: 88,
     status: "suspended",
-    facilityId: "fac_pumwani",
+    facilityId: "fac_clinic",
     patientToken: "PT-6P2D4",
     timeline: [
       { label: "Flag raised by engine", at: "2026-05-27T10:00:00+03:00", done: true },

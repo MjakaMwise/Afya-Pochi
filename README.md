@@ -65,8 +65,8 @@ and is also run as part of `bun run build`.
   wizard is reachable at `/app/onboarding`.
 - **Staff login** (`/staff/login`) accepts any password. Pre-filled demo email
   accounts:
-  - `grace@pumwani.go.ke` — Clinic Staff, Pumwani Maternity Hospital
-  - `daniel@mathari.go.ke` — Mental Health Partner, Mathari Mental Health Centre
+  - `grace@clinic.example` — Clinic Staff, Mfano Mother & Child Clinic
+  - `daniel@counselling.example` — Mental Health Partner, Mfano Counselling Centre
 
 ## Features
 
@@ -175,7 +175,7 @@ The mock dataset in `src/shared/mock/seed.ts` includes:
   (400, which exercises the invoice-upload path).
 - Transactions mixing earns and redemptions, with running balances per parent.
 - Twelve redemption partners across four categories (pharmacy, telemedicine,
-  NHIF, voucher), including Goodlife Pharmacy, Haltons, and Medisel Kenya.
+  NHIF, voucher). Their names are invented ("mfano" is Swahili for "example").
 - Staff users, facilities, audit entries, and flagged-transaction disputes.
 
 ## Notes and limitations

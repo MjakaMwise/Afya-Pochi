@@ -8,7 +8,7 @@ import { staff } from "@/shared/mock/seed";
 export default function StaffLogin() {
   const navigate = useNavigate();
   const staffLogin = useDataStore((s) => s.staffLogin);
-  const [email, setEmail] = useState("grace@pumwani.go.ke");
+  const [email, setEmail] = useState("grace@clinic.example");
   const [password, setPassword] = useState("demo1234");
 
   const previewUser =
@@ -54,7 +54,7 @@ export default function StaffLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-9"
-                placeholder="you@facility.go.ke"
+                placeholder="you@clinic.example"
               />
             </div>
           </Field>
@@ -94,7 +94,7 @@ export default function StaffLogin() {
             Sign in
           </Button>
           <p className="text-center text-xs text-slate-400">
-            Demo accounts: grace@pumwani.go.ke · daniel@mathari.go.ke
+            Demo accounts: grace@clinic.example · daniel@counselling.example
           </p>
         </Card>
       </div>
