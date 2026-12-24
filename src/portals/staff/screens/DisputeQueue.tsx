@@ -270,7 +270,7 @@ function TimelineStep({
           {title}
         </p>
         <p className="text-xs text-slate-500">{text}</p>
-        {reason && <p className="mt-1 text-sm text-slate-600">“{reason}”</p>}
+        {reason && <p className="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere]">“{reason}”</p>}
       </div>
     </li>
   );

@@ -98,7 +98,7 @@ export default function History() {
                 </div>
               </div>
               {(t.type === "pending" || t.reason || t.code) && (
-                <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 [overflow-wrap:anywhere]">
                   {t.type === "pending" &&
                     "A supervisor checks this claim first."}
                   {t.reason && `Supervisor: ${t.reason}`}

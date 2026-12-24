@@ -261,7 +261,7 @@ export default function Home() {
                     </Badge>
                   )}
                 </p>
-                <p className="text-sm text-slate-600">{n.text}</p>
+                <p className="text-sm text-slate-600 [overflow-wrap:anywhere]">{n.text}</p>
                 <p className="text-xs text-slate-500">{n.kind === "due" || n.kind === "overdue"
                     ? formatDate(n.date)
                     : formatDateTime(n.date)}</p>
